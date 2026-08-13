@@ -1,0 +1,172 @@
+{% extends "admin/base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+<!-- Stat cards -->
+<div class="row g-4 mb-4">
+  <div class="col-md-3">
+    <div class="stat-card stat-blue">
+      <div>
+        <div class="stat-number">{{ total_orders }}</div>
+        <div class="stat-label">Tổng đơn hàng</div>
+      </div>
+      <div class="stat-icon"><i class="fas fa-shopping-cart"></i></div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="stat-card stat-orange">
+      <div>
+        <div class="stat-number">{{ pending_orders }}</div>
+        <div class="stat-label">Chờ xác nhận</div>
+      </div>
+      <div class="stat-icon"><i class="fas fa-clock"></i></div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="stat-card stat-green">
+      <div>
+        <div class="stat-number">
+          {% set r = total_revenue | float %}
+          {% if r >= 1000000000 %}{{ "%.2g"|format(r/1000000000)|replace(',','.')}}B
+          {% elif r >= 1000000 %}{{ "%.3g"|format(r/1000000) }}M
+          {% else %}{{ "{:,.0f}".format(r) }}{% endif %}
+        </div>
+        <div class="stat-label">Doanh thu (đ)</div>
+      </div>
+      <div class="stat-icon"><i class="fas fa-chart-line"></i></div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="stat-card stat-red">
+      <div>
+        <div class="stat-number">{{ total_employees }}</div>
+        <div class="stat-label">Nhân viên hoạt động</div>
+      </div>
+      <div class="stat-icon"><i class="fas fa-users"></i></div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <!-- Recent orders -->
+  <div class="col-md-8">
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white d-flex justify-content-between align-items-center">
+        <h6 class="mb-0 fw-bold">Đơn hàng gần đây</h6>
+        <a href="/admin/orders" class="btn btn-sm btn-outline-danger">Xem tất cả</a>
+      </div>
+      <div class="card-body p-0">
+        <table class="table table-hover mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>Mã đơn</th>
+              <th>Khách hàng</th>
+              <th>Tổng tiền</th>
+              <th>Thanh toán</th>
+              <th>Trạng thái</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for o in recent_orders %}
+            <tr>
+              <td><strong class="text-danger">{{ o.order_code }}</strong></td>
+              <td>{{ o.customer_name }}<br><small class="text-muted">{{ o.customer_phone }}</small></td>
+              <td>{{ "{:,.0f}".format(o.total_amount) }}đ</td>
+              <td>
+                {% if o.payment_method == 'cod' %}<span class="badge bg-secondary">COD</span>
+                {% elif o.payment_method == 'transfer' %}<span class="badge bg-info">CK</span>
+                {% else %}<span class="badge bg-primary">Online</span>{% endif %}
+              </td>
+              <td>
+                {% if o.status == 'pending' %}<span class="badge bg-warning text-dark">Chờ xác nhận</span>
+                {% elif o.status == 'confirmed' %}<span class="badge bg-success">Xác nhận</span>
+                {% elif o.status == 'delivered' %}<span class="badge bg-primary">Đã giao</span>
+                {% else %}<span class="badge bg-secondary">Hủy</span>{% endif %}
+              </td>
+              <td><a href="/admin/orders/{{ o.order_code }}" class="btn btn-sm btn-outline-secondary">Chi tiết</a></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Low stock alert -->
+  <div class="col-md-4">
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white">
+        <h6 class="mb-0 fw-bold"><i class="fas fa-exclamation-triangle text-warning me-2"></i>Cảnh báo tồn kho thấp</h6>
+      </div>
+      <div class="card-body p-0">
+        <div class="list-group list-group-flush">
+          {% for inv, prod, wh in low_stock %}
+          <div class="list-group-item px-3 py-2">
+            <div class="fw-semibold" style="font-size:.9rem;">{{ prod.name }}</div>
+            <div class="d-flex justify-content-between">
+              <small class="text-muted">{{ wh.name }}</small>
+              <span class="badge bg-danger">{{ inv.quantity }} {{ prod.unit }}</span>
+            </div>
+          </div>
+          {% else %}
+          <div class="list-group-item text-center text-muted py-4">
+            <i class="fas fa-check-circle text-success me-2"></i>Tồn kho ổn định
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Thao tác nhanh — chỉ hiện nút phù hợp với quyền -->
+    <div class="card border-0 shadow-sm mt-4">
+      <div class="card-header bg-white">
+        <h6 class="mb-0 fw-bold"><i class="fas fa-bolt me-2" style="color:var(--gd);"></i>Thao tác nhanh</h6>
+      </div>
+      <div class="card-body d-grid gap-2">
+
+        {% if can(user.role, 'orders') %}
+        <a href="/admin/orders?status=pending" class="btn btn-sm fw-semibold"
+           style="background:var(--gd);border-color:var(--gd);color:#18120E;">
+          <i class="fas fa-bell me-2"></i>Đơn chờ xác nhận
+          {% if pending_orders > 0 %}<span class="badge bg-dark ms-1">{{ pending_orders }}</span>{% endif %}
+        </a>
+        {% endif %}
+
+        {% if can(user.role, 'discount_approve') %}
+        <a href="/admin/discounts/review" class="btn btn-sm btn-danger fw-semibold">
+          <i class="fas fa-clipboard-check me-2"></i>Duyệt đề xuất giảm giá
+          {% if pending_discounts > 0 %}<span class="badge bg-light text-danger ms-1">{{ pending_discounts }}</span>{% endif %}
+        </a>
+        {% endif %}
+
+        {% if can(user.role, 'sales_stats') %}
+        <a href="/admin/sales-stats" class="btn btn-sm btn-outline-secondary">
+          <i class="fas fa-chart-bar me-2"></i>Thống kê doanh số
+        </a>
+        {% endif %}
+
+        {% if can(user.role, 'chatbot') %}
+        <a href="/erp/chatbot" class="btn btn-sm btn-outline-secondary">
+          <i class="fas fa-robot me-2"></i>Thiết kế Chatbot
+        </a>
+        {% endif %}
+
+        {% if can(user.role, 'inventory') or can(user.role, 'warehouse_view') %}
+        <a href="/admin/inventory" class="btn btn-sm btn-outline-secondary">
+          <i class="fas fa-warehouse me-2"></i>Quản lý kho
+        </a>
+        {% endif %}
+
+        {% if can(user.role, '*') or user.role == 'TPBH' %}
+        <a href="/admin/products" class="btn btn-sm btn-outline-secondary">
+          <i class="fas fa-box-open me-2"></i>Sản phẩm
+        </a>
+        {% endif %}
+
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

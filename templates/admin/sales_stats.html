@@ -1,0 +1,232 @@
+{% extends "admin/base.html" %}
+{% block title %}Thống kê doanh số{% endblock %}
+{% block page_title %}Thống kê doanh số{% endblock %}
+
+{% block content %}
+{% set max_revenue = monthly | map(attribute='revenue') | max if monthly else 0 %}
+
+<!-- Summary cards -->
+<div class="row g-4 mb-4">
+  <div class="col-md-3">
+    <div class="stat-card stat-green">
+      <div>
+        <div class="stat-number">{{ total_revenue | vnd }}</div>
+        <div class="stat-label">Tổng doanh thu (đ)</div>
+      </div>
+      <div class="stat-icon"><i class="fas fa-chart-line"></i></div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="stat-card stat-blue">
+      <div>
+        <div class="stat-number">{{ total_orders }}</div>
+        <div class="stat-label">Tổng đơn hàng</div>
+      </div>
+      <div class="stat-icon"><i class="fas fa-shopping-cart"></i></div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="stat-card" style="background:linear-gradient(135deg,#0f766e,#14b8a6);color:#fff;border-radius:.75rem;padding:1.25rem 1.5rem;display:flex;align-items:center;justify-content:space-between;">
+      <div>
+        <div class="stat-number">{{ status_counts.delivered or 0 }}</div>
+        <div class="stat-label">Đã giao thành công</div>
+      </div>
+      <div class="stat-icon"><i class="fas fa-truck"></i></div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="stat-card stat-red">
+      <div>
+        <div class="stat-number">{{ status_counts.cancelled or 0 }}</div>
+        <div class="stat-label">Đơn đã hủy</div>
+      </div>
+      <div class="stat-icon"><i class="fas fa-times-circle"></i></div>
+    </div>
+  </div>
+</div>
+
+<!-- Year selector + status breakdown -->
+<div class="row g-4 mb-4">
+  <div class="col-md-8">
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white d-flex justify-content-between align-items-center">
+        <h6 class="mb-0 fw-bold"><i class="fas fa-calendar-alt me-2 text-danger"></i>Doanh thu theo tháng – Năm {{ year }}</h6>
+        <form method="get" class="d-flex gap-2 align-items-center">
+          <label class="form-label form-label-sm mb-0">Năm:</label>
+          <input type="number" name="year" value="{{ year }}" class="form-control form-control-sm" style="width:90px;">
+          <button class="btn btn-danger btn-sm"><i class="fas fa-filter me-1"></i>Xem</button>
+        </form>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover mb-0 align-middle">
+          <thead class="table-light">
+            <tr>
+              <th>Tháng</th>
+              <th class="text-center">Số đơn</th>
+              <th class="text-end">Doanh thu</th>
+              <th style="width:200px;">Biểu đồ</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in monthly %}
+            {% set is_best = (row.revenue == max_revenue and max_revenue > 0) %}
+            <tr {% if is_best %}class="table-success"{% endif %}>
+              <td class="fw-semibold">
+                Tháng {{ row.month }}
+                {% if is_best %}<span class="badge bg-success ms-1">Cao nhất</span>{% endif %}
+              </td>
+              <td class="text-center">{{ row.orders }}</td>
+              <td class="text-end fw-bold {% if is_best %}text-success{% else %}text-danger{% endif %}">
+                {{ row.revenue | vnd }}
+              </td>
+              <td>
+                {% if max_revenue > 0 %}
+                {% set bar_pct = (row.revenue / max_revenue * 100) | round(1) %}
+                <div class="progress" style="height:10px;border-radius:5px;">
+                  <div class="progress-bar {% if is_best %}bg-success{% else %}bg-danger{% endif %}"
+                       style="width:{{ bar_pct }}%;" role="progressbar"
+                       aria-valuenow="{{ bar_pct }}" aria-valuemin="0" aria-valuemax="100"></div>
+                </div>
+                {% endif %}
+              </td>
+            </tr>
+            {% else %}
+            <tr>
+              <td colspan="4" class="text-center text-muted py-5">
+                <i class="fas fa-chart-bar fa-2x mb-2 d-block opacity-25"></i>
+                Không có dữ liệu doanh thu năm {{ year }}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+          {% if monthly %}
+          <tfoot class="table-light">
+            <tr>
+              <td class="fw-bold">Tổng cộng</td>
+              <td class="text-center fw-bold">{{ total_orders }}</td>
+              <td class="text-end fw-bold text-danger">{{ total_revenue | vnd }}</td>
+              <td></td>
+            </tr>
+          </tfoot>
+          {% endif %}
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Order status breakdown -->
+  <div class="col-md-4">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-header bg-white">
+        <h6 class="mb-0 fw-bold"><i class="fas fa-chart-pie me-2 text-danger"></i>Trạng thái đơn hàng</h6>
+      </div>
+      <div class="card-body">
+        {% set st_total = (status_counts.pending or 0) + (status_counts.confirmed or 0) + (status_counts.delivered or 0) + (status_counts.cancelled or 0) %}
+        <div class="mb-3">
+          <div class="d-flex justify-content-between mb-1">
+            <span class="small fw-semibold"><span class="badge bg-warning text-dark me-1">Chờ xác nhận</span></span>
+            <span class="small fw-bold">{{ status_counts.pending or 0 }}</span>
+          </div>
+          <div class="progress" style="height:8px;border-radius:4px;">
+            <div class="progress-bar bg-warning"
+                 style="width:{% if st_total %}{{ ((status_counts.pending or 0) / st_total * 100) | round(1) }}%{% else %}0%{% endif %}"></div>
+          </div>
+        </div>
+        <div class="mb-3">
+          <div class="d-flex justify-content-between mb-1">
+            <span class="small fw-semibold"><span class="badge bg-success me-1">Đã xác nhận</span></span>
+            <span class="small fw-bold">{{ status_counts.confirmed or 0 }}</span>
+          </div>
+          <div class="progress" style="height:8px;border-radius:4px;">
+            <div class="progress-bar bg-success"
+                 style="width:{% if st_total %}{{ ((status_counts.confirmed or 0) / st_total * 100) | round(1) }}%{% else %}0%{% endif %}"></div>
+          </div>
+        </div>
+        <div class="mb-3">
+          <div class="d-flex justify-content-between mb-1">
+            <span class="small fw-semibold"><span class="badge me-1" style="background:#0f766e;">Đã giao</span></span>
+            <span class="small fw-bold">{{ status_counts.delivered or 0 }}</span>
+          </div>
+          <div class="progress" style="height:8px;border-radius:4px;">
+            <div class="progress-bar" style="background:#14b8a6;width:{% if st_total %}{{ ((status_counts.delivered or 0) / st_total * 100) | round(1) }}%{% else %}0%{% endif %}"></div>
+          </div>
+        </div>
+        <div class="mb-3">
+          <div class="d-flex justify-content-between mb-1">
+            <span class="small fw-semibold"><span class="badge bg-secondary me-1">Đã hủy</span></span>
+            <span class="small fw-bold">{{ status_counts.cancelled or 0 }}</span>
+          </div>
+          <div class="progress" style="height:8px;border-radius:4px;">
+            <div class="progress-bar bg-secondary"
+                 style="width:{% if st_total %}{{ ((status_counts.cancelled or 0) / st_total * 100) | round(1) }}%{% else %}0%{% endif %}"></div>
+          </div>
+        </div>
+        <hr>
+        <div class="d-flex justify-content-between">
+          <span class="small text-muted">Tổng đơn</span>
+          <span class="fw-bold">{{ st_total }}</span>
+        </div>
+        {% if st_total > 0 %}
+        <div class="d-flex justify-content-between mt-1">
+          <span class="small text-muted">Tỷ lệ giao thành công</span>
+          <span class="fw-bold text-success">
+            {{ "%.1f" | format((status_counts.delivered or 0) / st_total * 100) }}%
+          </span>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Top products -->
+<div class="card border-0 shadow-sm">
+  <div class="card-header bg-white d-flex justify-content-between align-items-center">
+    <h6 class="mb-0 fw-bold"><i class="fas fa-trophy me-2 text-warning"></i>Sản phẩm bán chạy</h6>
+    <span class="text-muted small">Top {{ top_products | length }} sản phẩm</span>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover mb-0 align-middle">
+      <thead class="table-light">
+        <tr>
+          <th class="text-center" style="width:48px;">#</th>
+          <th>Tên sản phẩm</th>
+          <th>Mã SP</th>
+          <th class="text-center">Số lượng bán</th>
+          <th class="text-end">Doanh thu</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in top_products %}
+        <tr>
+          <td class="text-center">
+            {% if loop.index == 1 %}
+            <i class="fas fa-medal text-warning"></i>
+            {% elif loop.index == 2 %}
+            <i class="fas fa-medal text-secondary"></i>
+            {% elif loop.index == 3 %}
+            <i class="fas fa-medal" style="color:#cd7f32;"></i>
+            {% else %}
+            <span class="text-muted small">{{ loop.index }}</span>
+            {% endif %}
+          </td>
+          <td class="fw-semibold">{{ p.name }}</td>
+          <td><code class="text-muted">{{ p.code }}</code></td>
+          <td class="text-center">
+            <span class="badge bg-light text-dark border fw-bold">{{ p.qty }}</span>
+          </td>
+          <td class="text-end fw-bold text-danger">{{ p.revenue | vnd }}</td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="5" class="text-center text-muted py-5">
+            <i class="fas fa-box-open fa-2x mb-2 d-block opacity-25"></i>
+            Chưa có dữ liệu sản phẩm
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

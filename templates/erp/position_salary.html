@@ -1,0 +1,187 @@
+{% extends "erp/base.html" %}
+{% block title %}Mức lương vị trí{% endblock %}
+{% block page_title %}Cấu hình mức lương theo vị trí{% endblock %}
+
+{% block content %}
+{% if msg == 'saved' %}
+<div class="alert alert-success py-2 px-3 mb-3 small">
+  <i class="fas fa-check-circle me-1"></i>Đã lưu mức lương vào bảng <code>position_salary_config</code>.
+  Áp dụng cho hợp đồng mới từ hôm nay.
+</div>
+{% endif %}
+
+<div class="alert py-2 px-3 mb-4 d-flex align-items-center gap-2"
+     style="background:#FFFBEB;border:1px solid #FDE68A;border-radius:10px;font-size:.82rem;">
+  <i class="fas fa-info-circle" style="color:var(--gd);flex-shrink:0;"></i>
+  <span>
+    Mức lương được lưu vào bảng <strong>position_salary_config</strong>.
+    Khi TPTC phê duyệt ứng viên, hệ thống tự tra bảng này để điền vào hợp đồng.
+    Thay đổi <strong>chỉ ảnh hưởng hợp đồng mới</strong> — hợp đồng đã ký không bị thay đổi.
+  </span>
+</div>
+
+<div class="card border-0 shadow-sm">
+  <div class="card-header fw-bold d-flex justify-content-between align-items-center">
+    <span>
+      <i class="fas fa-money-bill-wave me-2" style="color:var(--cr);"></i>
+      Mức lương theo vị trí
+    </span>
+    <span class="badge" style="background:var(--gd);color:#18120E;">
+      {{ positions | length }} vị trí
+    </span>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover mb-0 align-middle" style="font-size:.87rem;">
+      <thead class="table-light">
+        <tr>
+          <th class="ps-4" style="width:11%;">Mã vị trí</th>
+          <th style="width:24%;">Tên vị trí</th>
+          <th style="width:17%;">Phòng ban</th>
+          <th class="text-end" style="width:17%;">
+            Lương chính thức
+            <div class="text-muted fw-normal" style="font-size:.7rem;">(ký HĐ chính thức)</div>
+          </th>
+          <th class="text-end" style="width:17%;">
+            Lương thử việc
+            <div class="text-muted fw-normal" style="font-size:.7rem;">(HĐ thử việc 2 tháng)</div>
+          </th>
+          <th style="width:14%;">Hiệu lực từ</th>
+          <th class="text-center pe-4" style="width:4%;">
+            <i class="fas fa-edit" title="Thao tác"></i>
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for pos in positions %}
+        {% set cfg = salary_map.get(pos.code, {}) %}
+        {% set official = cfg.get('official') %}
+        {% set probation = cfg.get('probation') %}
+        <tr>
+          <td class="ps-4">
+            <code style="background:var(--cr-pale);color:var(--cr);padding:2px 7px;border-radius:4px;font-size:.78rem;">
+              {{ pos.code }}
+            </code>
+          </td>
+          <td class="fw-semibold">{{ pos.name }}</td>
+          <td class="text-muted small">{{ pos.department.name if pos.department else '—' }}</td>
+          <td class="text-end">
+            {% if official %}
+            <span class="fw-bold" style="color:var(--cr);">
+              {{ '{:,.0f}'.format(official.monthly_salary) }} đ
+            </span>
+            {% else %}
+            <span class="text-muted fst-italic small">Chưa cấu hình</span>
+            {% endif %}
+          </td>
+          <td class="text-end text-muted">
+            {% if probation %}
+            {{ '{:,.0f}'.format(probation.monthly_salary) }} đ
+            {% else %}
+            <span class="fst-italic small">Chưa cấu hình</span>
+            {% endif %}
+          </td>
+          <td style="font-size:.78rem;color:var(--text-3);">
+            {% if official and official.effective_from %}
+            {{ official.effective_from.strftime('%d/%m/%Y') }}
+            {% else %}
+            <span class="fst-italic">—</span>
+            {% endif %}
+          </td>
+          <td class="text-center pe-4">
+            <button class="btn btn-sm btn-outline-secondary px-2"
+                    onclick="openEdit(
+                      '{{ pos.code }}',
+                      '{{ pos.name }}',
+                      {{ official.monthly_salary | int if official else 0 }},
+                      {{ probation.monthly_salary | int if probation else 0 }}
+                    )"
+                    title="Sửa mức lương">
+              <i class="fas fa-edit" style="font-size:.75rem;"></i>
+            </button>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Modal chỉnh lương -->
+<div class="modal fade" id="editSalaryModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered" style="max-width:440px;">
+    <div class="modal-content">
+      <div class="modal-header" style="background:linear-gradient(135deg,#18120E,var(--cr));color:#fff;">
+        <h6 class="modal-title fw-bold mb-0">
+          <i class="fas fa-money-bill-wave me-2"></i>
+          Chỉnh mức lương — <span id="editPosName"></span>
+        </h6>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <form method="post" action="/erp/positions/salary/save">
+        <input type="hidden" name="position_code" id="editPosCode">
+        <div class="modal-body px-4 py-3">
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold" style="font-size:.84rem;">
+              <i class="fas fa-file-contract me-1" style="color:var(--cr);"></i>
+              Lương chính thức (đ/tháng) <span class="text-danger">*</span>
+            </label>
+            <input type="number" name="official_salary" id="editOfficial"
+                   class="form-control" min="0" step="500000" required
+                   oninput="suggestProbation(this.value)">
+            <div class="form-text small">Áp dụng khi ký HĐ xác định thời hạn hoặc không thời hạn</div>
+          </div>
+
+          <div class="mb-2">
+            <label class="form-label fw-semibold" style="font-size:.84rem;">
+              <i class="fas fa-hourglass-half me-1" style="color:var(--gd);"></i>
+              Lương thử việc (đ/tháng) <span class="text-danger">*</span>
+            </label>
+            <input type="number" name="probation_salary" id="editProbation"
+                   class="form-control" min="0" step="500000" required>
+            <div class="form-text small">Áp dụng khi ký HĐ thử việc 2 tháng</div>
+          </div>
+
+          <div class="alert py-2 px-3 mt-3 mb-0"
+               style="background:#F0FDF4;border:1px solid #A7F3D0;border-radius:8px;font-size:.75rem;color:#1F7A4D;">
+            <i class="fas fa-shield-alt me-1"></i>
+            Hợp đồng đã ký <strong>không bị thay đổi</strong>. Chỉ áp dụng cho hợp đồng mới.
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Huỷ</button>
+          <button type="submit" class="btn btn-sm px-4 fw-bold"
+                  style="background:var(--cr);border-color:var(--cr);color:#fff;">
+            <i class="fas fa-save me-1"></i>Lưu vào DB
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function openEdit(code, name, official, probation) {
+  document.getElementById('editPosCode').value = code;
+  document.getElementById('editPosName').textContent = name;
+  document.getElementById('editOfficial').value = official;
+  document.getElementById('editProbation').value = probation;
+  new bootstrap.Modal(document.getElementById('editSalaryModal')).show();
+}
+
+function suggestProbation(officialVal) {
+  const probInput = document.getElementById('editProbation');
+  const official = parseFloat(officialVal) || 0;
+  // Chỉ gợi ý nếu người dùng chưa tự nhập lương thử việc
+  if (!probInput.dataset.manuallySet) {
+    probInput.value = Math.round(official * 0.85 / 500000) * 500000;
+  }
+}
+
+document.getElementById('editProbation').addEventListener('input', function() {
+  this.dataset.manuallySet = '1';
+});
+</script>
+{% endblock %}

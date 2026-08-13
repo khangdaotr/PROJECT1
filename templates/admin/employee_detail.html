@@ -1,0 +1,92 @@
+{% extends "admin/base.html" %}
+{% block title %}{{ emp.full_name }}{% endblock %}
+{% block page_title %}Hồ sơ nhân viên{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-md-4">
+    <div class="card border-0 shadow-sm text-center p-4">
+      <div class="rounded-circle bg-danger text-white d-flex align-items-center justify-content-center mx-auto mb-3"
+           style="width:80px;height:80px;font-size:2rem;">
+        {{ emp.full_name[0] }}
+      </div>
+      <h5 class="fw-bold">{{ emp.full_name }}</h5>
+      <p class="text-muted">{{ emp.position.name if emp.position else '' }}</p>
+      <span class="badge bg-success">Đang làm việc</span>
+    </div>
+
+    <div class="card border-0 shadow-sm mt-4">
+      <div class="card-header bg-white fw-bold">Thông tin cá nhân</div>
+      <div class="card-body">
+        <div class="mb-2"><i class="fas fa-id-card me-2 text-muted"></i>{{ emp.code }}</div>
+        <div class="mb-2"><i class="fas fa-phone me-2 text-muted"></i>{{ emp.phone or '–' }}</div>
+        <div class="mb-2"><i class="fas fa-envelope me-2 text-muted"></i>{{ emp.email or '–' }}</div>
+        <div class="mb-2"><i class="fas fa-birthday-cake me-2 text-muted"></i>{{ emp.date_of_birth.strftime('%d/%m/%Y') if emp.date_of_birth else '–' }}</div>
+        <div class="mb-2"><i class="fas fa-venus-mars me-2 text-muted"></i>{{ emp.gender or '–' }}</div>
+        <div class="mb-2"><i class="fas fa-building me-2 text-muted"></i>{{ emp.department.name if emp.department else '–' }}</div>
+        <div><i class="fas fa-calendar me-2 text-muted"></i>Vào làm: {{ emp.hire_date.strftime('%d/%m/%Y') if emp.hire_date else '–' }}</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-8">
+    <!-- Contracts -->
+    <div class="card border-0 shadow-sm mb-4">
+      <div class="card-header bg-white fw-bold">Hợp đồng lao động</div>
+      <div class="table-responsive">
+        <table class="table mb-0">
+          <thead class="table-light">
+            <tr><th>Mã HĐ</th><th>Loại</th><th>Từ ngày</th><th>Đến ngày</th><th>Lương CB</th><th>Phụ cấp</th><th>TT</th></tr>
+          </thead>
+          <tbody>
+            {% for c in contracts %}
+            <tr>
+              <td>{{ c.contract_code }}</td>
+              <td>{{ c.contract_type }}</td>
+              <td>{{ c.start_date.strftime('%d/%m/%Y') if c.start_date else '–' }}</td>
+              <td>{{ c.end_date.strftime('%d/%m/%Y') if c.end_date else 'Không thời hạn' }}</td>
+              <td>{{ "{:,.0f}".format(c.basic_salary) }}đ</td>
+              <td>{{ "{:,.0f}".format(c.allowance) }}đ</td>
+              <td>
+                {% if c.status == 'active' %}<span class="badge bg-success">Hiệu lực</span>
+                {% else %}<span class="badge bg-secondary">Hết hạn</span>{% endif %}
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="7" class="text-center text-muted">Chưa có hợp đồng</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Recent salary slips -->
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white d-flex justify-content-between">
+        <span class="fw-bold">Bảng lương gần đây</span>
+        <a href="/admin/payroll" class="btn btn-sm btn-outline-danger">Xem tất cả</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table mb-0">
+          <thead class="table-light">
+            <tr><th>Kỳ lương</th><th>Gross</th><th>Trừ BHXH</th><th>Thuế TNCN</th><th>Net</th></tr>
+          </thead>
+          <tbody>
+            {% for s in slips %}
+            <tr>
+              <td>{{ s.batch.period_month }}/{{ s.batch.period_year }}</td>
+              <td>{{ "{:,.0f}".format(s.gross_salary) }}đ</td>
+              <td class="text-danger">{{ "{:,.0f}".format(s.bhxh_deduct + s.bhyt_deduct + s.bhtn_deduct) }}đ</td>
+              <td class="text-danger">{{ "{:,.0f}".format(s.income_tax) }}đ</td>
+              <td class="fw-bold text-success">{{ "{:,.0f}".format(s.net_salary) }}đ</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="5" class="text-center text-muted">Chưa có dữ liệu lương</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

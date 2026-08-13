@@ -1,0 +1,201 @@
+{% extends "erp/base.html" %}
+{% block title %}Chấm công{% endblock %}
+{% block page_title %}Điểm danh hôm nay{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-7 col-lg-6">
+
+    <!-- Thông báo kết quả -->
+    {% if ok %}
+    <div class="alert alert-success d-flex align-items-center gap-2 mb-4 shadow-sm">
+      <i class="fas fa-check-circle fa-lg"></i>
+      <div><strong>Chấm công thành công!</strong> Đã ghi nhận bạn có mặt hôm nay.</div>
+    </div>
+    {% endif %}
+    {% if err == 'time' %}
+    <div class="alert alert-danger d-flex align-items-center gap-2 mb-4 shadow-sm">
+      <i class="fas fa-times-circle fa-lg"></i>
+      <div><strong>Ngoài giờ chấm công.</strong> Hệ thống chỉ chấp nhận từ 17:00 đến 17:15 mỗi ngày.</div>
+    </div>
+    {% endif %}
+    {% if err == 'dup' %}
+    <div class="alert alert-warning d-flex align-items-center gap-2 mb-4 shadow-sm">
+      <i class="fas fa-exclamation-triangle fa-lg"></i>
+      <div><strong>Bạn đã chấm công hôm nay rồi.</strong> Mỗi ngày chỉ được điểm danh một lần.</div>
+    </div>
+    {% endif %}
+    {% if err == 'noemp' %}
+    <div class="alert alert-danger d-flex align-items-center gap-2 mb-4 shadow-sm">
+      <i class="fas fa-user-slash fa-lg"></i>
+      <div><strong>Không tìm thấy hồ sơ nhân viên</strong> liên kết với tài khoản này. Liên hệ quản lý nhân sự.</div>
+    </div>
+    {% endif %}
+
+    <!-- Đồng hồ lớn -->
+    <div class="card border-0 shadow-sm mb-4 text-center">
+      <div class="card-body py-4">
+        <div class="text-muted small mb-1"><i class="fas fa-calendar-day me-1"></i>{{ today.strftime('%A, %d/%m/%Y') }}</div>
+        <div id="big-clock"
+             style="font-family:monospace;font-size:3.2rem;font-weight:800;
+                    letter-spacing:3px;color:var(--erp-accent);line-height:1.1;">
+          --:--:--
+        </div>
+        <div id="window-status" class="mt-2" style="font-size:.85rem;"></div>
+      </div>
+    </div>
+
+    <!-- Trạng thái hôm nay -->
+    <div class="card border-0 shadow-sm mb-4">
+      <div class="card-body">
+        <div class="fw-bold mb-3"><i class="fas fa-user-clock me-2"></i>Trạng thái hôm nay</div>
+        {% if today_record %}
+        <div class="d-flex align-items-center gap-3 p-3 rounded"
+             style="background:#d1fae5;border:1px solid #6ee7b7;">
+          <div class="rounded-circle bg-success text-white d-flex align-items-center justify-content-center flex-shrink-0"
+               style="width:44px;height:44px;font-size:1.2rem;">
+            <i class="fas fa-check"></i>
+          </div>
+          <div>
+            <div class="fw-bold text-success">Đã chấm công</div>
+            <div class="text-muted small">
+              Giờ vào: <strong>{{ today_record.check_in }}</strong>
+              {% if today_record.check_out %}
+              &nbsp;|&nbsp; Giờ ra: <strong>{{ today_record.check_out }}</strong>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+        {% else %}
+        <div class="d-flex align-items-center gap-3 p-3 rounded"
+             style="background:#fef3c7;border:1px solid #fcd34d;">
+          <div class="rounded-circle bg-warning text-white d-flex align-items-center justify-content-center flex-shrink-0"
+               style="width:44px;height:44px;font-size:1.2rem;">
+            <i class="fas fa-clock"></i>
+          </div>
+          <div>
+            <div class="fw-bold text-warning">Chưa chấm công</div>
+            <div class="text-muted small">Cửa sổ điểm danh: <strong>17:00 — 17:15</strong> mỗi ngày</div>
+          </div>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Nút chấm công -->
+    {% if not today_record %}
+    <div class="card border-0 shadow-sm mb-4">
+      <div class="card-body text-center py-4">
+        <form action="/erp/checkin" method="post">
+          <button type="submit" id="checkin-btn" class="btn btn-lg px-5 py-3 text-white fw-bold"
+                  style="background:var(--erp-accent);border-radius:50px;font-size:1.1rem;
+                         box-shadow:0 4px 15px rgba(13,100,115,.35);transition:all .2s;"
+                  disabled>
+            <i class="fas fa-fingerprint me-2 fa-lg"></i>
+            <span id="btn-label">Ngoài giờ chấm công</span>
+          </button>
+          <div class="text-muted mt-3" style="font-size:.82rem;">
+            <i class="fas fa-info-circle me-1"></i>
+            Chỉ có hiệu lực từ <strong>17:00</strong> đến <strong>17:15</strong> mỗi ngày.
+            Ngoài khung giờ này nút sẽ bị khóa.
+          </div>
+        </form>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Lịch sử 7 ngày gần nhất -->
+    {% if employee %}
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white fw-bold" style="font-size:.9rem;">
+        <i class="fas fa-history me-2"></i>Lịch sử chấm công gần đây
+      </div>
+      <div class="card-body p-0">
+        <div id="recent-records">
+          <!-- Loaded statically from server context — extend if needed -->
+          <div class="text-center text-muted py-4" style="font-size:.85rem;">
+            <i class="fas fa-calendar-check fa-2x mb-2 d-block opacity-25"></i>
+            Xem bảng chấm công chi tiết tại mục quản lý chấm công
+          </div>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+(function () {
+  const bigClock    = document.getElementById('big-clock');
+  const winStatus   = document.getElementById('window-status');
+  const checkinBtn  = document.getElementById('checkin-btn');
+  const btnLabel    = document.getElementById('btn-label');
+
+  const WIN_START_H = 17, WIN_START_M = 0;
+  const WIN_END_H   = 17, WIN_END_M  = 15;
+
+  function inWindow(now) {
+    const totalMin = now.getHours() * 60 + now.getMinutes();
+    const startMin = WIN_START_H * 60 + WIN_START_M;
+    const endMin   = WIN_END_H * 60   + WIN_END_M;
+    return totalMin >= startMin && totalMin < endMin;
+  }
+
+  function minsUntilStart(now) {
+    const totalMin = now.getHours() * 60 + now.getMinutes();
+    const startMin = WIN_START_H * 60 + WIN_START_M;
+    const diff = startMin - totalMin;
+    if (diff <= 0) return 0;
+    return diff;
+  }
+
+  function tick() {
+    const now = new Date();
+    const h = String(now.getHours()).padStart(2,'0');
+    const m = String(now.getMinutes()).padStart(2,'0');
+    const s = String(now.getSeconds()).padStart(2,'0');
+    bigClock.textContent = h + ':' + m + ':' + s;
+
+    const active = inWindow(now);
+
+    if (active) {
+      const secsLeft = (WIN_END_H * 3600 + WIN_END_M * 60) - (now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds());
+      winStatus.innerHTML = '<span class="badge bg-success px-3 py-2" style="font-size:.82rem;">'
+        + '<i class="fas fa-circle me-1" style="font-size:.5rem;vertical-align:middle;animation:pulse 1s infinite;"></i>'
+        + 'Cửa sổ chấm công đang mở — còn ' + secsLeft + 's</span>';
+      if (checkinBtn) {
+        checkinBtn.disabled = false;
+        checkinBtn.style.opacity = '1';
+        btnLabel.textContent = 'Chấm công ngay';
+      }
+    } else {
+      const minsLeft = minsUntilStart(now);
+      if (minsLeft > 0) {
+        const hrs = Math.floor(minsLeft / 60);
+        const mins = minsLeft % 60;
+        const countdown = hrs > 0 ? hrs + 'h ' + mins + 'p' : mins + ' phút';
+        winStatus.innerHTML = '<span class="badge bg-secondary px-3 py-2" style="font-size:.82rem;">'
+          + '<i class="fas fa-lock me-1"></i>Chưa đến giờ — còn ' + countdown + ' nữa</span>';
+      } else {
+        winStatus.innerHTML = '<span class="badge bg-danger px-3 py-2" style="font-size:.82rem;">'
+          + '<i class="fas fa-ban me-1"></i>Đã qua giờ chấm công hôm nay</span>';
+      }
+      if (checkinBtn) {
+        checkinBtn.disabled = true;
+        checkinBtn.style.opacity = '.5';
+        btnLabel.textContent = 'Ngoài giờ chấm công';
+      }
+    }
+  }
+
+  tick();
+  setInterval(tick, 1000);
+})();
+</script>
+<style>
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.3} }
+</style>
+{% endblock %}

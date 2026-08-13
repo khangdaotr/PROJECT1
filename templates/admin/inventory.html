@@ -1,0 +1,213 @@
+{% extends "admin/base.html" %}
+{% block title %}Tồn kho{% endblock %}
+{% block page_title %}Quản lý tồn kho{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between mb-4">
+  <button class="btn btn-outline-secondary" onclick="location.reload()" title="Tải lại trang">
+    <i class="fas fa-sync-alt me-2"></i>Làm mới
+  </button>
+  {% if can(user.role, 'inventory') %}
+  <button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#adjustModal">
+    <i class="fas fa-edit me-2"></i>Điều chỉnh tồn kho
+  </button>
+  {% else %}
+  <span class="text-muted small align-self-center">
+    <i class="fas fa-eye me-1"></i>Chế độ xem — không có quyền chỉnh sửa
+  </span>
+  {% endif %}
+</div>
+
+<!-- Filter -->
+<div class="card border-0 shadow-sm mb-4">
+  <div class="card-body">
+    <form method="get" class="row g-2 align-items-end">
+      <div class="col-md-4">
+        <input type="text" name="q" value="{{ q }}" class="form-control form-control-sm" placeholder="Tìm sản phẩm...">
+      </div>
+      <div class="col-md-3">
+        <select name="warehouse_code" class="form-select form-select-sm">
+          <option value="">Tất cả kho</option>
+          {% for wh in warehouses %}
+          <option value="{{ wh.code }}" {% if wh.code == warehouse_code %}selected{% endif %}>{{ wh.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <button class="btn btn-danger btn-sm w-100"><i class="fas fa-filter me-1"></i>Lọc</button>
+      </div>
+      <div class="col-auto ms-auto text-muted small">Tổng: <strong>{{ total }}</strong> mặt hàng</div>
+    </form>
+  </div>
+</div>
+
+<div class="card border-0 shadow-sm">
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>Mã SP</th>
+          <th>Tên sản phẩm</th>
+          <th>Kho</th>
+          <th>Lô / Tone</th>
+          <th class="text-center">Tồn kho</th>
+          <th>ĐVT</th>
+          <th>Cập nhật</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for inv, prod, wh in rows %}
+        <tr class="{% if inv.quantity < 50 %}table-warning{% elif inv.quantity == 0 %}table-danger{% endif %}">
+          <td><code>{{ prod.code }}</code></td>
+          <td>{{ prod.name }}<br><small class="text-muted">{{ prod.size }} | {{ prod.surface }}</small></td>
+          <td>{{ wh.name }}</td>
+          <td>
+            {% if inv.lot_id %}<span class="badge bg-light text-dark border me-1">Lô {{ inv.lot_id }}</span>{% endif %}
+            {% if inv.tone_id %}<span class="badge bg-light text-dark border">Tone {{ inv.tone_id }}</span>{% endif %}
+            {% if not inv.lot_id and not inv.tone_id %}<span class="text-muted">—</span>{% endif %}
+          </td>
+          <td class="text-center">
+            <span class="fw-bold {% if inv.quantity == 0 %}text-danger{% elif inv.quantity < 50 %}text-warning{% else %}text-success{% endif %}">
+              {{ inv.quantity }}
+            </span>
+          </td>
+          <td>{{ prod.unit }}</td>
+          <td><small class="text-muted">{{ inv.last_updated.strftime('%d/%m/%Y') }}</small></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" class="text-center text-muted py-4">Chưa có dữ liệu tồn kho</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Pagination -->
+{% if pages > 1 %}
+<nav class="mt-4">
+  <ul class="pagination justify-content-center">
+    {% for i in range(1, pages+1) %}
+    <li class="page-item {% if i == page %}active{% endif %}">
+      <a class="page-link" href="?page={{ i }}&q={{ q }}&warehouse_code={{ warehouse_code }}">{{ i }}</a>
+    </li>
+    {% endfor %}
+  </ul>
+</nav>
+{% endif %}
+
+{% if can(user.role, 'inventory') %}
+<!-- Adjust modal -->
+<div class="modal fade" id="adjustModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <form action="/admin/inventory/adjust" method="post">
+        <div class="modal-header">
+          <h5 class="modal-title"><i class="fas fa-edit me-2"></i>Điều chỉnh tồn kho</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="mb-3">
+            <label class="form-label">Kho hàng</label>
+            <select name="warehouse_code" class="form-select" required>
+              {% for wh in warehouses %}
+              <option value="{{ wh.code }}">{{ wh.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="mb-3 position-relative">
+            <label class="form-label">Sản phẩm</label>
+            <input type="text" id="productSearch" class="form-control"
+                   placeholder="Nhập tên hoặc mã sản phẩm..." autocomplete="off">
+            <input type="hidden" name="product_code" id="productIdHidden" required>
+            <div id="productSuggestions" class="list-group position-absolute w-100 shadow-sm"
+                 style="z-index:1055;display:none;max-height:220px;overflow-y:auto;top:100%;"></div>
+            <small id="productSelected" class="text-success mt-1" style="display:none;"></small>
+          </div>
+          <div class="row g-3 mb-3">
+            <div class="col">
+              <label class="form-label">Lô (tùy chọn)</label>
+              <input type="number" name="lot_id" class="form-control" value="0">
+            </div>
+            <div class="col">
+              <label class="form-label">Tone (tùy chọn)</label>
+              <input type="number" name="tone_id" class="form-control" value="0">
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Số lượng tồn kho mới</label>
+            <input type="number" name="quantity" class="form-control" min="0" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Ghi chú</label>
+            <textarea name="note" class="form-control" rows="2"></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+          <button type="submit" class="btn btn-success">Lưu điều chỉnh</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+(function () {
+  const searchInput = document.getElementById('productSearch');
+  const hiddenInput = document.getElementById('productIdHidden');
+  const dropdown    = document.getElementById('productSuggestions');
+  const selectedLbl = document.getElementById('productSelected');
+  let timer;
+
+  searchInput.addEventListener('input', function () {
+    clearTimeout(timer);
+    hiddenInput.value = '';
+    selectedLbl.style.display = 'none';
+    const q = this.value.trim();
+    if (!q) { dropdown.style.display = 'none'; return; }
+
+    timer = setTimeout(() => {
+      fetch('/api/products/search?q=' + encodeURIComponent(q))
+        .then(r => r.json())
+        .then(data => {
+          dropdown.innerHTML = '';
+          if (!data.length) { dropdown.style.display = 'none'; return; }
+          data.forEach(p => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'list-group-item list-group-item-action py-2 px-3 small';
+            btn.innerHTML = `<span class="fw-semibold text-danger">${p.code}</span>`
+              + `<span class="mx-1 text-muted">—</span>${p.name}`
+              + ` <span class="text-muted">(${p.unit})</span>`;
+            btn.addEventListener('mousedown', (e) => {
+              e.preventDefault();
+              hiddenInput.value = p.code;
+              searchInput.value = p.code + ' — ' + p.name;
+              selectedLbl.textContent = 'Đã chọn: ' + p.name;
+              selectedLbl.style.display = 'block';
+              dropdown.style.display = 'none';
+            });
+            dropdown.appendChild(btn);
+          });
+          dropdown.style.display = 'block';
+        })
+        .catch(() => { dropdown.style.display = 'none'; });
+    }, 220);
+  });
+
+  searchInput.addEventListener('blur', () => {
+    setTimeout(() => { dropdown.style.display = 'none'; }, 150);
+  });
+
+  document.getElementById('adjustModal').addEventListener('hidden.bs.modal', () => {
+    searchInput.value = '';
+    hiddenInput.value = '';
+    selectedLbl.style.display = 'none';
+    dropdown.style.display = 'none';
+  });
+})();
+</script>
+{% endblock %}

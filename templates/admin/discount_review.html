@@ -1,0 +1,161 @@
+{% extends "admin/base.html" %}
+{% block title %}Duyệt giảm giá{% endblock %}
+{% block page_title %}Duyệt đề xuất giảm giá{% endblock %}
+
+{% block content %}
+
+{% if msg == 'approved' %}
+<div class="alert alert-success alert-dismissible fade show py-2"><i class="fas fa-check-circle me-2"></i>Đã duyệt — giảm giá đã được áp dụng lên sản phẩm. <button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+{% elif msg == 'rejected' %}
+<div class="alert alert-warning alert-dismissible fade show py-2"><i class="fas fa-times-circle me-2"></i>Đã từ chối đề xuất. <button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+{% endif %}
+
+<!-- Tab filter -->
+<div class="d-flex align-items-center gap-3 mb-4">
+  <a href="/admin/discounts/review?status=pending"
+     class="btn btn-sm {% if status_filter == 'pending' %}btn-warning{% else %}btn-outline-secondary{% endif %}">
+    <i class="fas fa-clock me-1"></i>Chờ duyệt
+    {% if pending_count > 0 %}<span class="badge bg-danger ms-1">{{ pending_count }}</span>{% endif %}
+  </a>
+  <a href="/admin/discounts/review?status=approved"
+     class="btn btn-sm {% if status_filter == 'approved' %}btn-success{% else %}btn-outline-secondary{% endif %}">
+    <i class="fas fa-check me-1"></i>Đã duyệt
+  </a>
+  <a href="/admin/discounts/review?status=rejected"
+     class="btn btn-sm {% if status_filter == 'rejected' %}btn-danger{% else %}btn-outline-secondary{% endif %}">
+    <i class="fas fa-times me-1"></i>Đã từ chối
+  </a>
+  {% if can(user.role, 'discounts') %}
+  <a href="/admin/discounts" class="btn btn-sm btn-outline-primary ms-auto">
+    <i class="fas fa-plus me-1"></i>Tạo đề xuất mới
+  </a>
+  {% endif %}
+</div>
+
+{% if proposals %}
+<div class="d-flex flex-column gap-3">
+  {% for p in proposals %}
+  <div class="card border-0 shadow-sm">
+    <div class="card-header bg-white d-flex align-items-center justify-content-between flex-wrap gap-2">
+      <div class="d-flex align-items-center gap-3">
+        <span class="badge bg-danger fs-5 px-3">-{{ p.discount_pct | int }}%</span>
+        <div>
+          <div class="fw-semibold">{{ p.creator.full_name if p.creator else '—' }}
+            <span class="text-muted fw-normal" style="font-size:.8rem;">({{ p.creator.username if p.creator else '' }})</span>
+          </div>
+          <div class="text-muted" style="font-size:.78rem;">
+            Gửi lúc {{ p.created_at.strftime('%H:%M %d/%m/%Y') }}
+            &nbsp;·&nbsp;
+            <i class="fas fa-calendar me-1"></i>{{ p.from_date.strftime('%d/%m/%Y') }} → {{ p.to_date.strftime('%d/%m/%Y') }}
+          </div>
+        </div>
+      </div>
+      <div>
+        {% if p.status == 'pending' %}
+        <span class="badge bg-warning text-dark px-3 py-2">Chờ duyệt</span>
+        {% elif p.status == 'approved' %}
+        <span class="badge bg-success px-3 py-2">Đã duyệt — {{ p.reviewer.full_name if p.reviewer else '' }}</span>
+        {% else %}
+        <span class="badge bg-danger px-3 py-2">Từ chối</span>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="card-body py-3">
+      {% if p.reason %}
+      <div class="mb-3 p-2 rounded" style="background:#f8fafc;font-size:.84rem;">
+        <i class="fas fa-comment-alt me-1 text-muted"></i><strong>Lý do:</strong> {{ p.reason }}
+      </div>
+      {% endif %}
+
+      {% if p.status == 'rejected' and p.reject_reason %}
+      <div class="mb-3 p-2 rounded border border-danger" style="font-size:.84rem;color:#dc2626;">
+        <i class="fas fa-times-circle me-1"></i><strong>Lý do từ chối:</strong> {{ p.reject_reason }}
+      </div>
+      {% endif %}
+
+      <!-- Product list -->
+      <div class="fw-semibold mb-2" style="font-size:.84rem;">
+        <i class="fas fa-boxes me-1 text-muted"></i>{{ p.items | length }} sản phẩm áp dụng:
+      </div>
+      <div class="row g-2">
+        {% for item in p.items %}
+        <div class="col-md-6 col-lg-4">
+          <div class="d-flex align-items-center gap-2 p-2 rounded border" style="font-size:.8rem;">
+            {% if item.product.image_url %}
+            <img src="{{ item.product.image_url }}" style="width:36px;height:28px;object-fit:cover;border-radius:3px;" alt="">
+            {% endif %}
+            <div style="min-width:0;">
+              <div class="fw-semibold text-truncate">{{ item.product.name }}</div>
+              <div class="text-muted">{{ item.product.code }} · {{ item.product.size }}</div>
+              <div>
+                <span class="text-decoration-line-through text-muted">{{ "{:,.0f}".format(item.product.price) }}đ</span>
+                →
+                <span class="text-danger fw-semibold">{{ "{:,.0f}".format((item.product.price | float) * (1 - p.discount_pct / 100)) }}đ</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    {% if p.status == 'pending' %}
+    <div class="card-footer bg-light d-flex gap-2 justify-content-end">
+      <form action="/admin/discounts/{{ p.id }}/approve" method="post" class="d-inline"
+            onsubmit="return confirm('Duyệt đề xuất này? Giảm giá sẽ được áp dụng ngay lên {{ p.items | length }} sản phẩm.')">
+        <button type="submit" class="btn btn-success">
+          <i class="fas fa-check me-1"></i>Duyệt — Áp dụng ngay
+        </button>
+      </form>
+      <button type="button" class="btn btn-outline-danger"
+              data-bs-toggle="modal" data-bs-target="#rejectModal{{ p.id }}">
+        <i class="fas fa-times me-1"></i>Từ chối
+      </button>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Reject modal -->
+  {% if p.status == 'pending' %}
+  <div class="modal fade" id="rejectModal{{ p.id }}" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content border-0 shadow">
+        <form action="/admin/discounts/{{ p.id }}/reject" method="post">
+          <div class="modal-header">
+            <h6 class="modal-title"><i class="fas fa-times-circle me-2 text-danger"></i>Từ chối đề xuất</h6>
+            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+          </div>
+          <div class="modal-body">
+            <p class="text-muted" style="font-size:.88rem;">Đề xuất của <strong>{{ p.creator.full_name if p.creator else '—' }}</strong> — giảm {{ p.discount_pct | int }}% cho {{ p.items | length }} sản phẩm.</p>
+            <label class="form-label fw-semibold">Lý do từ chối <span class="text-danger">*</span></label>
+            <textarea name="reject_reason" class="form-control" rows="3" required
+                      placeholder="Giải thích lý do để nhân viên biết cần điều chỉnh..."></textarea>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Hủy</button>
+            <button type="submit" class="btn btn-danger px-4">
+              <i class="fas fa-times me-1"></i>Xác nhận từ chối
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  {% endfor %}
+</div>
+
+{% else %}
+<div class="card border-0 shadow-sm">
+  <div class="card-body text-center py-5 text-muted">
+    <i class="fas fa-check-double fa-3x d-block mb-3 opacity-25"></i>
+    {% if status_filter == 'pending' %}Không có đề xuất nào đang chờ duyệt.
+    {% elif status_filter == 'approved' %}Chưa có đề xuất nào được duyệt.
+    {% else %}Chưa có đề xuất nào bị từ chối.{% endif %}
+  </div>
+</div>
+{% endif %}
+
+{% endblock %}

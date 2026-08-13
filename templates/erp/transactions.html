@@ -1,0 +1,179 @@
+{% extends "erp/base.html" %}
+{% block title %}Thu chi{% endblock %}
+{% block page_title %}Quản lý Thu chi{% endblock %}
+
+{% block content %}
+{% if msg == 'added' %}<div class="alert alert-success alert-dismissible fade show py-2"><i class="fas fa-check-circle me-2"></i>Đã ghi nhận giao dịch. <button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>{% endif %}
+{% if msg == 'deleted' %}<div class="alert alert-info alert-dismissible fade show py-2"><i class="fas fa-trash me-2"></i>Đã xoá giao dịch. <button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>{% endif %}
+
+<div class="row g-4 mb-4">
+  <!-- Stat cards -->
+  <div class="col-md-4">
+    <div class="stat-card stat-green">
+      <div><div class="stat-number">{{ "{:,.0f}".format(total_revenue / 1_000_000) }}M</div><div class="stat-label">Tổng Thu tháng {{ month }}/{{ year }}</div></div>
+      <div class="stat-icon"><i class="fas fa-arrow-down"></i></div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="stat-card stat-red">
+      <div><div class="stat-number">{{ "{:,.0f}".format(total_expense / 1_000_000) }}M</div><div class="stat-label">Tổng Chi tháng {{ month }}/{{ year }}</div></div>
+      <div class="stat-icon"><i class="fas fa-arrow-up"></i></div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="stat-card {% if total_revenue - total_expense >= 0 %}stat-blue{% else %}stat-orange{% endif %}">
+      <div>
+        <div class="stat-number">{{ "{:,.0f}".format((total_revenue - total_expense) / 1_000_000) }}M</div>
+        <div class="stat-label">Chênh lệch Thu – Chi</div>
+      </div>
+      <div class="stat-icon"><i class="fas fa-balance-scale"></i></div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <!-- Form ghi nhận -->
+  <div class="col-lg-4">
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white fw-bold"><i class="fas fa-plus-circle me-2 text-success"></i>Ghi nhận giao dịch</div>
+      <div class="card-body">
+        <form action="/erp/transactions/add" method="post">
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Loại <span class="text-danger">*</span></label>
+            <select name="type" class="form-select" required>
+              <option value="revenue">💰 Thu tiền</option>
+              <option value="expense">💸 Chi tiền</option>
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Ngày <span class="text-danger">*</span></label>
+            <input type="date" name="transaction_date" class="form-control" value="{{ today }}" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Danh mục <span class="text-danger">*</span></label>
+            <select name="category" class="form-select" required>
+              <optgroup label="Thu">
+                <option value="Doanh thu bán hàng">Doanh thu bán hàng</option>
+                <option value="Thu công nợ">Thu công nợ</option>
+                <option value="Thu khác">Thu khác</option>
+              </optgroup>
+              <optgroup label="Chi">
+                {% if expense_items %}
+                {% for ei in expense_items %}
+                <option value="{{ ei.name }}">{{ ei.name }}{% if ei.category %} ({{ ei.category }}){% endif %}</option>
+                {% endfor %}
+                {% else %}
+                <option value="Chi phí lương">Chi phí lương</option>
+                <option value="Ứng lương">Ứng lương</option>
+                <option value="Chi mua hàng">Chi mua hàng</option>
+                <option value="Trả công nợ nhà cung cấp">Trả công nợ NCC</option>
+                <option value="Chi phí vận hành">Chi phí vận hành</option>
+                <option value="Chi phí khác">Chi phí khác</option>
+                {% endif %}
+              </optgroup>
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Số tiền (đ) <span class="text-danger">*</span></label>
+            <input type="number" name="amount" class="form-control" min="1000" step="1000" required placeholder="VD: 5000000">
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Diễn giải</label>
+            <textarea name="description" class="form-control" rows="2" placeholder="Mô tả nội dung giao dịch..."></textarea>
+          </div>
+          <button type="submit" class="btn btn-success w-100"><i class="fas fa-save me-1"></i>Ghi nhận</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Danh sách giao dịch -->
+  <div class="col-lg-8">
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <span class="fw-bold"><i class="fas fa-list me-2"></i>Giao dịch tháng {{ month }}/{{ year }}</span>
+        <form method="get" class="d-flex gap-2">
+          <select name="month" class="form-select form-select-sm" style="width:100px;">
+            {% for m in range(1,13) %}<option value="{{ m }}" {% if m==month %}selected{% endif %}>Tháng {{ m }}</option>{% endfor %}
+          </select>
+          <input type="number" name="year" value="{{ year }}" class="form-control form-control-sm" style="width:80px;">
+          <select name="type_filter" class="form-select form-select-sm" style="width:100px;">
+            <option value="">Tất cả</option>
+            <option value="revenue" {% if type_filter=='revenue' %}selected{% endif %}>Thu</option>
+            <option value="expense" {% if type_filter=='expense' %}selected{% endif %}>Chi</option>
+          </select>
+          <button class="btn btn-primary btn-sm"><i class="fas fa-filter"></i></button>
+        </form>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover table-sm mb-0 align-middle" style="font-size:.85rem;">
+          <thead class="table-light">
+            <tr>
+              <th class="ps-3">Mã CT</th>
+              <th>Ngày</th>
+              <th>Loại</th>
+              <th>Danh mục</th>
+              <th class="text-end">Số tiền</th>
+              <th>Diễn giải</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for t in transactions %}
+            <tr>
+              <td class="ps-3"><code class="text-muted" style="font-size:.75rem;">{{ t.voucher_code }}</code></td>
+              <td>{{ t.transaction_date.strftime('%d/%m/%Y') }}</td>
+              <td>
+                {% if t.type == 'revenue' %}
+                <span class="badge bg-success">Thu</span>
+                {% else %}
+                <span class="badge bg-danger">Chi</span>
+                {% endif %}
+              </td>
+              <td>{{ t.category }}</td>
+              <td class="text-end fw-semibold {% if t.type=='revenue' %}text-success{% else %}text-danger{% endif %}">
+                {{ "{:,.0f}".format(t.amount) }}đ
+              </td>
+              <td class="text-muted" style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+                {{ t.description or '—' }}
+              </td>
+              <td>
+                {% if can(user.role, 'finance_manage') %}
+                <form action="/erp/transactions/{{ t.voucher_code }}/delete" method="post"
+                      onsubmit="return confirm('Xoá giao dịch này?')">
+                  <button class="btn btn-sm btn-outline-danger px-2" title="Xoá">
+                    <i class="fas fa-trash-alt"></i>
+                  </button>
+                </form>
+                {% endif %}
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="7" class="text-center text-muted py-5">
+              <i class="fas fa-exchange-alt fa-2x d-block mb-2 opacity-25"></i>
+              Chưa có giao dịch nào tháng {{ month }}/{{ year }}
+            </td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.querySelector('select[name="type"]').addEventListener('change', function() {
+  const isRevenue = this.value === 'revenue';
+  const opts = document.querySelectorAll('select[name="category"] option');
+  opts.forEach(o => o.style.display = '');
+  document.querySelectorAll('select[name="category"] optgroup').forEach(g => {
+    g.style.display = (isRevenue ? g.label==='Thu' : g.label==='Chi') ? '' : 'none';
+  });
+  // Chọn mặc định
+  const first = document.querySelector(`select[name="category"] optgroup[label="${isRevenue?'Thu':'Chi'}"] option`);
+  if (first) document.querySelector('select[name="category"]').value = first.value;
+});
+</script>
+{% endblock %}

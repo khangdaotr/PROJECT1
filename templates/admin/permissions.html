@@ -1,0 +1,147 @@
+{% extends "admin/base.html" %}
+{% block title %}Phân quyền{% endblock %}
+{% block page_title %}Quản lý phân quyền vai trò{% endblock %}
+
+{% block extra_head %}
+<style>
+.perm-table { font-size: .78rem; }
+.perm-table th { white-space: nowrap; text-align: center; vertical-align: middle; }
+.perm-table td.perm-name { white-space: nowrap; font-weight: 500; }
+.perm-table td.perm-check { text-align: center; vertical-align: middle; }
+.perm-table input[type=checkbox] { width: 1.1rem; height: 1.1rem; cursor: pointer; accent-color: #C0352A; }
+.group-header td { background: #f0e8e5; font-weight: 700; font-size: .75rem;
+                   text-transform: uppercase; letter-spacing: .05em; color: #6b3a30; }
+.group-orders   td { background: #fff8f0; }
+.group-finance  td { background: #f0f8ff; }
+.group-hr       td { background: #f0fff4; }
+.group-kho      td { background: #fafff0; }
+.group-admin    td { background: #f5f0ff; }
+.group-other    td { background: #fff; }
+.admin-lock { font-size: .7rem; color: #888; }
+</style>
+{% endblock %}
+
+{% block content %}
+{% if msg == 'saved' %}
+<div class="alert alert-success alert-dismissible fade show">
+  <i class="fas fa-check-circle me-2"></i>Đã lưu thay đổi phân quyền thành công.
+  <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+</div>
+{% endif %}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <p class="text-muted mb-0">
+    Ma trận <strong>{{ permissions | length }}</strong> quyền &times;
+    <strong>{{ roles | length }}</strong> vai trò.
+    Tick ô = vai trò được cấp quyền đó.
+  </p>
+</div>
+
+<form method="post" action="/admin/permissions/update">
+<div class="card shadow-sm">
+  <div class="card-body p-0" style="overflow-x:auto;">
+    <table class="table table-bordered table-hover perm-table mb-0">
+      <thead class="table-dark">
+        <tr>
+          <th style="min-width:160px;">Quyền (permission)</th>
+          {% for role in roles %}
+          <th title="{{ role.name }}">
+            {{ role.code }}
+            {% if role.code == 'admin' %}
+            <br><span class="admin-lock"><i class="fas fa-star"></i></span>
+            {% endif %}
+          </th>
+          {% endfor %}
+        </tr>
+      </thead>
+      <tbody>
+        {# Group permissions by module / prefix #}
+        {% set ns = namespace(last_group='') %}
+        {% set group_map = {
+          'orders': 'Bán hàng',
+          'products': 'Bán hàng',
+          'products_edit': 'Bán hàng',
+          'discounts': 'Bán hàng',
+          'discount_approve': 'Bán hàng',
+          'sales_stats': 'Bán hàng',
+          'warehouse_view': 'Kho hàng',
+          'inventory': 'Kho hàng',
+          'warehouse': 'Kho hàng',
+          'finance': 'Tài chính',
+          'finance_manage': 'Tài chính',
+          'approve_expense': 'Tài chính',
+          'reports': 'Tài chính',
+          'hr': 'Nhân sự',
+          'hr_recruit': 'Nhân sự',
+          'hr_tptc': 'Nhân sự',
+          'hr_approve': 'Nhân sự',
+          'attendance': 'Chấm công',
+          'payroll': 'Lương',
+          'salary_calc': 'Lương',
+          'checkin': 'Chấm công',
+          'chatbot': 'Kinh doanh',
+        } %}
+        {% set group_row_class = {
+          'Bán hàng': 'group-orders',
+          'Kho hàng': 'group-kho',
+          'Tài chính': 'group-finance',
+          'Nhân sự': 'group-hr',
+          'Chấm công': 'group-hr',
+          'Lương': 'group-finance',
+          'Kinh doanh': 'group-orders',
+          'Khác': 'group-other',
+        } %}
+
+        {% for perm in permissions %}
+        {% set grp = group_map.get(perm.code, 'Khác') %}
+        {% if grp != ns.last_group %}
+        {% set ns.last_group = grp %}
+        <tr class="group-header">
+          <td colspan="{{ roles | length + 1 }}">
+            <i class="fas fa-layer-group me-1"></i>{{ grp }}
+          </td>
+        </tr>
+        {% endif %}
+        <tr class="{{ group_row_class.get(grp, 'group-other') }}">
+          <td class="perm-name">
+            {% if perm.name and perm.name != perm.code %}
+            <span style="font-size:.8rem;">{{ perm.name }}</span><br>
+            {% endif %}
+            <code style="font-size:.72rem;color:#888;">{{ perm.code }}</code>
+          </td>
+          {% for role in roles %}
+          <td class="perm-check">
+            {% if role.code == 'admin' %}
+            {# admin có quyền tất cả — hiển thị checked nhưng không cho sửa #}
+            <input type="checkbox" checked disabled title="Admin luôn có quyền này">
+            {% else %}
+            <input type="checkbox"
+                   name="perm_{{ role.code }}_{{ perm.code }}"
+                   value="1"
+                   {% if (role.code, perm.code) in assignments %}checked{% endif %}>
+            {% endif %}
+          </td>
+          {% endfor %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="d-flex gap-2 mt-3">
+  <button type="submit" class="btn btn-danger px-4">
+    <i class="fas fa-save me-2"></i>Lưu thay đổi
+  </button>
+  <a href="/admin/permissions" class="btn btn-outline-secondary">
+    <i class="fas fa-undo me-1"></i>Huỷ
+  </a>
+</div>
+</form>
+
+<div class="alert alert-info mt-3 small">
+  <i class="fas fa-info-circle me-1"></i>
+  <strong>Lưu ý:</strong> Vai trò <code>admin</code> luôn có toàn quyền (<code>*</code>) và không thể chỉnh sửa qua giao diện này.
+  Thay đổi sẽ có hiệu lực ngay lập tức — cache quyền được làm mới sau khi lưu.
+</div>
+{% endblock %}

@@ -1,0 +1,615 @@
+{% extends "admin/base.html" %}
+{% block title %}Tài khoản nhân viên{% endblock %}
+{% block page_title %}Quản lý tài khoản nhân viên{% endblock %}
+
+{% block content %}
+{% if created %}
+<div class="alert alert-success alert-dismissible fade show">
+  <i class="fas fa-check-circle me-2"></i>
+  Đã tạo tài khoản: <strong class="fs-5">{{ created }}</strong>
+  <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+</div>
+{% endif %}
+{% if updated %}
+<div class="alert alert-info alert-dismissible fade show">
+  <i class="fas fa-check-circle me-2"></i>
+  Đã cập nhật tài khoản: <strong>{{ updated }}</strong>
+  <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+</div>
+{% endif %}
+{% if msg == 'blacklisted' %}
+<div class="alert alert-warning alert-dismissible fade show">
+  <i class="fas fa-ban me-2"></i>Đã đưa khách hàng vào danh sách đen.
+  <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+</div>
+{% endif %}
+
+{% set active_list   = staff_list | selectattr('is_active') | list %}
+{% set inactive_list = staff_list | rejectattr('is_active') | list %}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <p class="text-muted mb-0">
+    Nhân viên: <strong>{{ staff_list | length }}</strong> &nbsp;·&nbsp;
+    Khách hàng: <strong>{{ customer_list | length }}</strong>
+  </p>
+  <button class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#addUserModal">
+    <i class="fas fa-user-plus me-2"></i>Thêm tài khoản nhân viên
+  </button>
+</div>
+
+<ul class="nav nav-tabs mb-0" id="userTabs">
+  <li class="nav-item">
+    <button class="nav-link active fw-semibold" data-bs-toggle="tab" data-bs-target="#tab-active">
+      <i class="fas fa-user-check me-2 text-success"></i>Nhân viên hoạt động
+      <span class="badge bg-success ms-1">{{ active_list | length }}</span>
+    </button>
+  </li>
+  <li class="nav-item">
+    <button class="nav-link fw-semibold" data-bs-toggle="tab" data-bs-target="#tab-inactive">
+      <i class="fas fa-user-slash me-2 text-secondary"></i>Nhân viên vô hiệu
+      {% if inactive_list %}<span class="badge bg-secondary ms-1">{{ inactive_list | length }}</span>{% endif %}
+    </button>
+  </li>
+  <li class="nav-item">
+    <button class="nav-link fw-semibold" data-bs-toggle="tab" data-bs-target="#tab-customers">
+      <i class="fas fa-users me-2" style="color:var(--cr);"></i>Khách hàng
+      <span class="badge ms-1" style="background:var(--cr);">{{ customer_list | length }}</span>
+    </button>
+  </li>
+</ul>
+
+{% macro user_table(list, show_inactive_style) %}
+<div class="card border-0 shadow-sm" style="border-top-left-radius:0;border-top:none;">
+  <div class="table-responsive">
+    <table class="table table-hover mb-0 align-middle">
+      <thead class="table-light">
+        <tr>
+          <th class="ps-4">ID Đăng nhập</th>
+          <th>Họ tên</th>
+          <th>Chức vụ</th>
+          <th>Mật khẩu</th>
+          <th>Ngày tạo</th>
+          <th class="text-center pe-4">Thao tác</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for u in list %}
+        {% set role_colors = {
+          'GD':'#7c3aed','TPBH':'#b91c1c','BH':'#dc2626',
+          'TPKD':'#0369a1','KD':'#0284c7',
+          'TPKT':'#047857','KT':'#059669',
+          'TK':'#b45309',
+          'TPTC':'#be185d','NS':'#db2777',
+          'admin':'#111827','staff':'#6b7280'
+        } %}
+        <tr {% if show_inactive_style %}class="table-secondary"{% endif %}>
+          <td class="ps-4">
+            <code class="fw-bold {% if show_inactive_style %}text-secondary{% else %}text-danger{% endif %}">{{ u.username }}</code>
+          </td>
+          <td>
+            <div class="fw-semibold {% if show_inactive_style %}text-muted{% endif %}">{{ u.full_name or '—' }}</div>
+            {% if u.email %}<div class="text-muted" style="font-size:.78rem;">{{ u.email }}</div>{% endif %}
+          </td>
+          <td>
+            <span class="badge {% if show_inactive_style %}opacity-50{% endif %}"
+                  style="background:{{ role_colors.get(u.role,'#6b7280') }};">
+              {{ ROLE_DISPLAY.get(u.role, u.role) }}
+            </span>
+          </td>
+          <td>
+            {% if u.password_plain %}
+            <div class="d-flex align-items-center gap-1">
+              <code class="pw-text" data-pw="{{ u.password_plain }}" style="letter-spacing:2px;color:#6c757d;">••••••••</code>
+              <button type="button" class="btn btn-sm btn-link p-0 ms-1 text-muted toggle-pw" title="Hiện/ẩn">
+                <i class="fas fa-eye" style="font-size:.8rem;"></i>
+              </button>
+            </div>
+            {% else %}
+            <span class="text-warning small"><i class="fas fa-exclamation-triangle me-1"></i>Chưa có</span>
+            {% endif %}
+          </td>
+          <td><small class="text-muted">{{ u.created_at.strftime('%d/%m/%Y') if u.created_at else '—' }}</small></td>
+          <td class="text-center pe-4">
+            <div class="d-flex gap-1 justify-content-center">
+              <button type="button" class="btn btn-sm btn-outline-primary" title="Xem & chỉnh sửa"
+                      onclick="openDetail(
+                        '{{ u.username }}',
+                        '{{ (u.full_name or '')|replace("'", "\\'") }}',
+                        '{{ u.role }}',
+                        '{{ ROLE_DISPLAY.get(u.role, u.role) }}',
+                        '{{ (u.email or '')|replace("'", "\\'") }}',
+                        '{{ (u.phone or '')|replace("'", "\\'") }}',
+                        '{{ (u.password_plain or '')|replace("'", "\\'") }}',
+                        {{ 'true' if u.is_active else 'false' }},
+                        '{{ u.created_at.strftime('%d/%m/%Y %H:%M') if u.created_at else '' }}'
+                      )">
+                <i class="fas fa-edit"></i>
+              </button>
+              {% if u.username != current_user.username and u.role != 'admin' %}
+              <form action="/admin/users/{{ u.username }}/toggle" method="post" class="d-inline">
+                <button type="submit"
+                  class="btn btn-sm {% if u.is_active %}btn-outline-warning{% else %}btn-outline-success{% endif %}"
+                  title="{% if u.is_active %}Vô hiệu hóa{% else %}Kích hoạt{% endif %}"
+                  onclick="return confirm('Xác nhận {% if u.is_active %}vô hiệu hóa{% else %}kích hoạt{% endif %} tài khoản {{ u.username }}?')">
+                  <i class="fas {% if u.is_active %}fa-ban{% else %}fa-check{% endif %}"></i>
+                </button>
+              </form>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="text-center text-muted py-5">
+          <i class="fas fa-users fa-2x mb-2 d-block opacity-25"></i>Không có tài khoản nào
+        </td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endmacro %}
+
+<div class="tab-content">
+  <div class="tab-pane fade show active" id="tab-active">{{ user_table(active_list, false) }}</div>
+  <div class="tab-pane fade" id="tab-inactive">{{ user_table(inactive_list, true) }}</div>
+
+  <!-- ══ TAB KHÁCH HÀNG ══ -->
+  <div class="tab-pane fade" id="tab-customers">
+    <div class="card border-0 shadow-sm" style="border-top-left-radius:0;border-top:none;">
+      <div class="table-responsive">
+        <table class="table table-hover mb-0 align-middle">
+          <thead class="table-light">
+            <tr>
+              <th class="ps-4">SĐT / Username</th>
+              <th>Họ tên</th>
+              <th>Email</th>
+              <th class="text-center">Số đơn hàng</th>
+              <th>Ngày đăng ký</th>
+              <th class="text-center">Trạng thái</th>
+              <th class="text-center pe-4">Thao tác</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for c in customer_list %}
+            {% set is_bl = c.username in (blacklisted_usernames or []) %}
+            <tr {% if is_bl %}style="background:#fef2f2;"{% endif %}>
+              <td class="ps-4">
+                <code class="fw-bold" style="color:var(--cr);">{{ c.username }}</code>
+                {% if c.phone and c.phone != c.username %}
+                <div class="text-muted" style="font-size:.72rem;">{{ c.phone }}</div>
+                {% endif %}
+                {% if is_bl %}
+                <span class="badge bg-danger ms-1" style="font-size:.6rem;"><i class="fas fa-ban me-1"></i>Blacklist</span>
+                {% endif %}
+              </td>
+              <td>
+                <div class="fw-semibold">{{ c.full_name or '—' }}</div>
+              </td>
+              <td style="font-size:.82rem;">{{ c.email or '—' }}</td>
+              <td class="text-center">
+                {% set n = order_counts.get(c.username, 0) %}
+                {% if n > 0 %}
+                <a href="/admin/orders?q={{ c.username }}"
+                   class="badge text-decoration-none" style="background:var(--cr);">
+                  {{ n }} đơn
+                </a>
+                {% else %}
+                <span class="text-muted small">—</span>
+                {% endif %}
+              </td>
+              <td>
+                <small class="text-muted">{{ c.created_at.strftime('%d/%m/%Y') if c.created_at else '—' }}</small>
+              </td>
+              <td class="text-center">
+                {% if c.is_active %}
+                <span class="badge bg-success">Hoạt động</span>
+                {% else %}
+                <span class="badge bg-secondary">Vô hiệu</span>
+                {% endif %}
+              </td>
+              <td class="text-center pe-4">
+                {% if not is_bl and can(user.role, 'orders') or can(user.role, '*') %}
+                <button class="btn btn-outline-danger btn-sm px-2"
+                        style="font-size:.72rem;"
+                        data-bs-toggle="modal"
+                        data-bs-target="#blacklistModal"
+                        data-username="{{ c.username }}"
+                        data-name="{{ c.full_name or c.username }}"
+                        title="Đưa vào danh sách đen">
+                  <i class="fas fa-ban"></i>
+                </button>
+                {% else %}
+                <span class="text-muted">—</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="7" class="text-center text-muted py-5">
+              <i class="fas fa-users fa-2x d-block mb-2 opacity-25"></i>
+              Chưa có tài khoản khách hàng nào
+            </td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- ═══ MODAL BLACKLIST KHÁCH HÀNG ═══ -->
+<div class="modal fade" id="blacklistModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered" style="max-width:420px;">
+    <div class="modal-content border-0 shadow">
+      <form id="blacklistForm" method="post">
+        <div class="modal-header text-white border-0"
+             style="background:linear-gradient(135deg,#7f1d1d,#dc2626);">
+          <h6 class="modal-title mb-0 fw-bold"><i class="fas fa-ban me-2"></i>Đưa vào danh sách đen</h6>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body px-4 py-3">
+          <p class="mb-3">Khách hàng: <strong id="blCustomerName">—</strong></p>
+          <div class="mb-2">
+            <label class="form-label fw-semibold small">Lý do <span class="text-muted">(tuỳ chọn)</span></label>
+            <textarea name="reason" class="form-control form-control-sm" rows="3"
+                      placeholder="Lý do đưa vào blacklist..."></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Hủy</button>
+          <button type="submit" class="btn btn-danger btn-sm px-4 fw-semibold">
+            <i class="fas fa-ban me-1"></i>Xác nhận blacklist
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ MODAL CHI TIẾT & CHỈNH SỬA TÀI KHOẢN ═══ -->
+<div class="modal fade" id="userDetailModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered" style="max-width:500px;">
+    <div class="modal-content border-0 shadow">
+
+      <div class="modal-header text-white border-0"
+           style="background:linear-gradient(135deg,#1a1a2e,#c0392b);border-radius:.5rem .5rem 0 0;">
+        <div class="d-flex align-items-center gap-3">
+          <div id="detailAvatar"
+               class="rounded-circle d-flex align-items-center justify-content-center fw-bold text-white flex-shrink-0"
+               style="width:48px;height:48px;font-size:1.3rem;background:rgba(255,255,255,.2);">?</div>
+          <div>
+            <div class="fw-bold fs-5" id="detailFullName">—</div>
+            <div style="font-size:.8rem;opacity:.8;" id="detailRoleLabel">—</div>
+          </div>
+        </div>
+        <button type="button" class="btn-close btn-close-white ms-auto" data-bs-dismiss="modal"></button>
+      </div>
+
+      <div class="modal-body px-4 py-3">
+
+        <!-- Thông tin cơ bản -->
+        <div class="row g-2 mb-3">
+          <div class="col-6">
+            <div class="p-3 rounded" style="background:#f8f9fa;border:1px solid #e9ecef;">
+              <div class="text-muted mb-1" style="font-size:.72rem;text-transform:uppercase;letter-spacing:.5px;">
+                <i class="fas fa-id-badge me-1"></i>ID Đăng nhập
+              </div>
+              <code class="fw-bold text-danger fs-5" id="detailUsername">—</code>
+            </div>
+          </div>
+          <div class="col-6">
+            <div class="p-3 rounded" style="background:#f8f9fa;border:1px solid #e9ecef;">
+              <div class="text-muted mb-1" style="font-size:.72rem;text-transform:uppercase;letter-spacing:.5px;">
+                <i class="fas fa-shield-alt me-1"></i>Chức vụ
+              </div>
+              <span class="badge fs-6" id="detailRoleBadge" style="background:#6c757d;">—</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Hiển thị mật khẩu -->
+        <div class="p-3 rounded mb-3" style="background:#fff3cd;border:1px solid #ffc107;">
+          <div class="text-muted mb-2" style="font-size:.72rem;text-transform:uppercase;letter-spacing:.5px;">
+            <i class="fas fa-key me-1 text-warning"></i>Mật khẩu hiện tại
+          </div>
+          <div class="d-flex align-items-center gap-2">
+            <code class="fw-bold fs-5 flex-grow-1" id="detailPwDisplay" style="letter-spacing:3px;color:#495057;">••••••••</code>
+            <button type="button" class="btn btn-sm btn-outline-secondary" id="detailPwToggle"><i class="fas fa-eye"></i></button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" id="detailPwCopy"><i class="fas fa-copy"></i></button>
+          </div>
+          <div id="noPasswordNote" class="text-warning small mt-1" style="display:none;">
+            <i class="fas fa-exclamation-triangle me-1"></i>Chưa có mật khẩu lưu trữ.
+          </div>
+        </div>
+
+        <!-- Trạng thái & Ngày tạo -->
+        <div class="row g-2 mb-3">
+          <div class="col-6">
+            <div class="small text-muted mb-1"><i class="fas fa-toggle-on me-1"></i>Trạng thái</div>
+            <div id="detailStatus">—</div>
+          </div>
+          <div class="col-6">
+            <div class="small text-muted mb-1"><i class="fas fa-calendar me-1"></i>Ngày tạo</div>
+            <div class="fw-semibold" id="detailCreated" style="font-size:.9rem;">—</div>
+          </div>
+        </div>
+
+        <hr class="my-3">
+
+        <!-- ═══ FORM CHỈNH SỬA THÔNG TIN ═══ -->
+        <div class="mb-3">
+          <div class="fw-semibold text-danger mb-2" style="font-size:.85rem;">
+            <i class="fas fa-user-edit me-1"></i>Chỉnh sửa thông tin
+          </div>
+          <form id="updateInfoForm" method="post">
+            <div class="mb-2">
+              <label class="form-label fw-semibold small mb-1">Họ và tên</label>
+              <input type="text" name="full_name" id="editFullName" class="form-control form-control-sm"
+                     placeholder="Họ và tên đầy đủ">
+            </div>
+            <div class="row g-2 mb-2">
+              <div class="col-6">
+                <label class="form-label fw-semibold small mb-1">Email</label>
+                <input type="email" name="email" id="editEmail" class="form-control form-control-sm"
+                       placeholder="email@example.com">
+              </div>
+              <div class="col-6">
+                <label class="form-label fw-semibold small mb-1">Số điện thoại</label>
+                <input type="text" name="phone" id="editPhone" class="form-control form-control-sm"
+                       placeholder="09xxxxxxxx">
+              </div>
+            </div>
+            <button type="submit" class="btn btn-sm btn-outline-primary w-100">
+              <i class="fas fa-save me-1"></i>Lưu thông tin
+            </button>
+          </form>
+        </div>
+
+        <!-- ═══ ĐỔI MẬT KHẨU ═══ -->
+        <div>
+          <div class="fw-semibold text-danger mb-2" style="font-size:.85rem;">
+            <i class="fas fa-redo me-1"></i>Đặt lại mật khẩu
+          </div>
+          <form id="resetPwForm" method="post">
+            <div class="input-group">
+              <input type="text" class="form-control form-control-sm" name="new_password" id="newPwInput"
+                     placeholder="Nhập mật khẩu mới..." minlength="6" required>
+              <button type="submit" class="btn btn-sm btn-danger">
+                <i class="fas fa-save me-1"></i>Lưu
+              </button>
+            </div>
+          </form>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- ═══ MODAL THÊM TÀI KHOẢN ═══ -->
+<div class="modal fade" id="addUserModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <form action="/admin/users/add" method="post">
+        <div class="modal-header">
+          <h5 class="modal-title"><i class="fas fa-user-plus me-2 text-danger"></i>Thêm tài khoản nhân viên</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Chức vụ <span class="text-danger">*</span></label>
+            <select name="role" id="roleSelect" class="form-select" required>
+              <option value="">-- Chọn chức vụ --</option>
+              <option value="GD">Giám đốc (GD)</option>
+              <optgroup label="Bán hàng">
+                <option value="TPBH">Trưởng phòng Bán hàng (TPBH)</option>
+                <option value="BH">Nhân viên Bán hàng (BH)</option>
+              </optgroup>
+              <optgroup label="Kinh doanh">
+                <option value="TPKD">Trưởng phòng Kinh doanh (TPKD)</option>
+                <option value="KD">Nhân viên Kinh doanh (KD)</option>
+              </optgroup>
+              <optgroup label="Kế toán">
+                <option value="TPKT">Trưởng phòng Kế toán (TPKT)</option>
+                <option value="KT">Kế toán (KT)</option>
+              </optgroup>
+              <optgroup label="Kho">
+                <option value="TK">Thủ kho (TK)</option>
+              </optgroup>
+              <optgroup label="Nhân sự">
+                <option value="TPTC">Trưởng phòng Tổ chức (TPTC)</option>
+                <option value="NS">Nhân viên Nhân sự (NS)</option>
+              </optgroup>
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">ID đăng nhập (tự động)</label>
+            <div class="input-group">
+              <span class="input-group-text bg-light"><i class="fas fa-id-badge text-danger"></i></span>
+              <input type="text" id="usernamePreview" class="form-control bg-light fw-bold text-danger fst-italic"
+                     readonly placeholder="Chọn chức vụ để xem ID...">
+              <span class="input-group-text bg-light" id="previewSpinner" style="display:none;">
+                <span class="spinner-border spinner-border-sm text-secondary"></span>
+              </span>
+            </div>
+            <small class="text-muted">ID sinh tự động theo thứ tự chức vụ, không thể thay đổi</small>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Họ và tên <span class="text-danger">*</span></label>
+            <input type="text" name="full_name" class="form-control" placeholder="Nguyễn Văn A" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Mật khẩu <span class="text-danger">*</span></label>
+            <input type="text" name="password" class="form-control" placeholder="Tối thiểu 6 ký tự" minlength="6" required>
+          </div>
+          <div class="alert alert-light border mt-2 mb-0 small" id="permPreview" style="display:none;">
+            <strong><i class="fas fa-key me-1 text-warning"></i>Quyền truy cập:</strong>
+            <div id="permList" class="mt-1"></div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+          <button type="submit" class="btn btn-danger" id="submitBtn" disabled>
+            <i class="fas fa-user-plus me-2"></i>Tạo tài khoản
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+const PERM_LABELS = {
+  orders:'Quản lý đơn hàng', products:'Quản lý sản phẩm',
+  inventory:'Điều chỉnh tồn kho', discounts:'Áp mã giảm giá',
+  sales_stats:'Thống kê doanh số', hr:'Hồ sơ nhân sự',
+  attendance:'Chấm công', payroll:'Xem bảng lương',
+  salary_calc:'Tính lương', finance:'Tài chính',
+  finance_manage:'Quản lý thu chi', warehouse:'Kho nhập hàng',
+  reports:'Báo cáo', hr_recruit:'Tuyển dụng',
+};
+const ROLE_PERMS = {
+  GD:   ['hr','attendance','payroll','finance','orders','products','sales_stats','warehouse'],
+  TPBH: ['orders','products','sales_stats','discounts'],
+  BH:   ['orders','products'],
+  TPKD: ['orders','discounts','sales_stats','reports'],
+  KD:   ['discounts','sales_stats'],
+  TPKT: ['finance','finance_manage','attendance','salary_calc','payroll','reports'],
+  KT:   ['finance','finance_manage','attendance','salary_calc','payroll'],
+  TK:   ['inventory','warehouse'],
+  TK:   ['inventory','warehouse'],
+  TPTC: ['hr','hr_recruit','hr_tptc','attendance','payroll'],
+  NS:   ['hr','hr_recruit','attendance'],
+};
+const ROLE_BG = {
+  GD:'#7c3aed',TPBH:'#b91c1c',BH:'#dc2626',
+  TPKD:'#0369a1',KD:'#0284c7',
+  TPKT:'#047857',KT:'#059669',
+  TPTK:'#92400e',TK:'#b45309',
+  TPTC:'#be185d',NS:'#db2777',
+  admin:'#111827',staff:'#6b7280'
+};
+
+// ── Thêm tài khoản ──────────────────────────────────
+const roleSelect = document.getElementById('roleSelect');
+const usernamePreview = document.getElementById('usernamePreview');
+const spinner = document.getElementById('previewSpinner');
+const submitBtn = document.getElementById('submitBtn');
+const permPreview = document.getElementById('permPreview');
+const permList = document.getElementById('permList');
+
+roleSelect.addEventListener('change', function () {
+  const role = this.value;
+  submitBtn.disabled = !role;
+  if (!role) { usernamePreview.value = ''; permPreview.style.display = 'none'; return; }
+  spinner.style.display = '';
+  fetch('/api/next-username?role=' + role)
+    .then(r => r.json())
+    .then(data => { usernamePreview.value = data.username || ''; spinner.style.display = 'none'; })
+    .catch(() => { spinner.style.display = 'none'; });
+  const perms = ROLE_PERMS[role] || [];
+  permList.innerHTML = perms.map(p => `<span class="badge bg-secondary me-1 mb-1">${PERM_LABELS[p]||p}</span>`).join('');
+  permPreview.style.display = perms.length ? '' : 'none';
+});
+document.getElementById('addUserModal').addEventListener('hidden.bs.modal', () => {
+  roleSelect.value = ''; usernamePreview.value = '';
+  permPreview.style.display = 'none'; submitBtn.disabled = true;
+});
+
+// ── Toggle mật khẩu trong bảng ─────────────────────
+document.querySelectorAll('.toggle-pw').forEach(btn => {
+  btn.addEventListener('click', function () {
+    const code = this.previousElementSibling;
+    const icon = this.querySelector('i');
+    if (code.textContent.includes('•')) {
+      code.textContent = code.dataset.pw;
+      icon.classList.replace('fa-eye','fa-eye-slash');
+    } else {
+      code.textContent = '••••••••';
+      icon.classList.replace('fa-eye-slash','fa-eye');
+    }
+  });
+});
+
+// ── Modal chi tiết ──────────────────────────────────
+let _currentPw = '';
+
+function openDetail(username, fullName, role, roleLabel, email, phone, pw, isActive, created) {
+  // Header
+  document.getElementById('detailFullName').textContent = fullName || username;
+  document.getElementById('detailAvatar').textContent = (fullName || username || '?')[0].toUpperCase();
+  document.getElementById('detailUsername').textContent = username;
+  document.getElementById('detailRoleLabel').textContent = roleLabel;
+  const badge = document.getElementById('detailRoleBadge');
+  badge.textContent = roleLabel;
+  badge.style.background = ROLE_BG[role] || '#6c757d';
+
+  // Thông tin
+  document.getElementById('detailCreated').textContent = created || '—';
+  document.getElementById('detailStatus').innerHTML = isActive
+    ? '<span class="badge bg-success">Hoạt động</span>'
+    : '<span class="badge bg-secondary">Vô hiệu</span>';
+
+  // Mật khẩu
+  _currentPw = pw;
+  const pwDisplay = document.getElementById('detailPwDisplay');
+  const noNote = document.getElementById('noPasswordNote');
+  if (pw) {
+    pwDisplay.textContent = '••••••••';
+    noNote.style.display = 'none';
+    document.getElementById('detailPwToggle').disabled = false;
+    document.getElementById('detailPwCopy').disabled = false;
+  } else {
+    pwDisplay.textContent = '—';
+    noNote.style.display = '';
+    document.getElementById('detailPwToggle').disabled = true;
+    document.getElementById('detailPwCopy').disabled = true;
+  }
+
+  // Form đổi mật khẩu
+  document.getElementById('resetPwForm').action = '/admin/users/' + username + '/set-password';
+  document.getElementById('newPwInput').value = '';
+
+  // Form chỉnh sửa thông tin — điền sẵn giá trị hiện tại
+  document.getElementById('updateInfoForm').action = '/admin/users/' + username + '/update-info';
+  document.getElementById('editFullName').value = fullName || '';
+  document.getElementById('editEmail').value = email || '';
+  document.getElementById('editPhone').value = phone || '';
+
+  new bootstrap.Modal(document.getElementById('userDetailModal')).show();
+}
+
+document.getElementById('detailPwToggle').addEventListener('click', function () {
+  const el = document.getElementById('detailPwDisplay');
+  const icon = this.querySelector('i');
+  if (el.textContent.includes('•')) {
+    el.textContent = _currentPw;
+    icon.classList.replace('fa-eye','fa-eye-slash');
+  } else {
+    el.textContent = '••••••••';
+    icon.classList.replace('fa-eye-slash','fa-eye');
+  }
+});
+
+document.getElementById('detailPwCopy').addEventListener('click', function () {
+  navigator.clipboard.writeText(_currentPw).then(() => {
+    this.innerHTML = '<i class="fas fa-check text-success"></i>';
+    setTimeout(() => { this.innerHTML = '<i class="fas fa-copy"></i>'; }, 1500);
+  });
+});
+
+// Blacklist modal
+document.getElementById('blacklistModal')?.addEventListener('show.bs.modal', function(e) {
+  const btn = e.relatedTarget;
+  if (!btn) return;
+  const username = btn.getAttribute('data-username');
+  const name = btn.getAttribute('data-name');
+  document.getElementById('blCustomerName').textContent = name || username;
+  document.getElementById('blacklistForm').action = `/admin/customers/${username}/blacklist`;
+});
+</script>
+{% endblock %}

@@ -1,0 +1,234 @@
+{% extends "base.html" %}
+{% block title %}{{ product.name }}{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <!-- Breadcrumb -->
+  <nav aria-label="breadcrumb" class="mb-4">
+    <ol class="breadcrumb">
+      <li class="breadcrumb-item"><a href="/">Trang chủ</a></li>
+      <li class="breadcrumb-item"><a href="/products">Sản phẩm</a></li>
+      <li class="breadcrumb-item active">{{ product.name }}</li>
+    </ol>
+  </nav>
+
+  <div class="row g-5">
+    <!-- Product image -->
+    <div class="col-md-5">
+      <img src="{{ product.image_url or 'https://placehold.co/600x450?text=No+Image' }}"
+           class="img-fluid rounded shadow" alt="{{ product.name }}" style="width:100%;">
+      <div class="mt-3 d-flex gap-2">
+        {% for i in range(3) %}
+        <img src="{{ product.image_url or 'https://placehold.co/120x90?text=+' }}"
+             class="img-thumbnail" style="width:80px;height:60px;object-fit:cover;cursor:pointer;" alt="">
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Product info -->
+    <div class="col-md-7">
+      <span class="badge bg-danger mb-2">{{ product.material }}</span>
+      <h2 class="fw-bold">{{ product.name }}</h2>
+      <p class="text-muted mb-1"><i class="fas fa-barcode me-1"></i>Mã SP: {{ product.code }}</p>
+
+      <div class="row g-2 my-3">
+        {% if product.size %}
+        <div class="col-auto">
+          <span class="badge bg-light text-dark border"><i class="fas fa-ruler me-1"></i>{{ product.size }}</span>
+        </div>
+        {% endif %}
+        {% if product.surface %}
+        <div class="col-auto">
+          <span class="badge bg-light text-dark border"><i class="fas fa-paint-brush me-1"></i>{{ product.surface }}</span>
+        </div>
+        {% endif %}
+        <div class="col-auto">
+          <span class="badge bg-light text-dark border"><i class="fas fa-box me-1"></i>Đơn vị: {{ product.unit }}</span>
+        </div>
+      </div>
+
+      {% set edp = product.effective_discount_pct %}
+      {% if edp > 0 %}
+      <div class="mb-3">
+        <div class="price-tag fs-3 text-danger mb-0">{{ "{:,.0f}".format(product.sale_price) }}đ/{{ product.unit }}</div>
+        <div class="d-flex align-items-center gap-2 mt-1">
+          <span class="text-decoration-line-through text-muted fs-6">{{ "{:,.0f}".format(product.price) }}đ</span>
+          <span class="badge bg-danger">-{{ edp | int }}%</span>
+          <small class="text-success fw-semibold">Tiết kiệm {{ "{:,.0f}".format(product.price - product.sale_price) }}đ/{{ product.unit }}</small>
+        </div>
+        {% if product.discount_to %}<small class="text-muted">Ưu đãi đến {{ product.discount_to.strftime('%d/%m/%Y') }}</small>{% endif %}
+      </div>
+      {% else %}
+      <div class="price-tag fs-3 mb-3">{{ "{:,.0f}".format(product.price) }}đ/{{ product.unit }}</div>
+      {% endif %}
+
+      <div class="mb-3 d-flex align-items-center gap-2">
+        {% if total_stock > 0 %}
+        <span class="text-success stock-status"><i class="fas fa-check-circle me-1"></i>Còn hàng ({{ total_stock }} {{ product.unit }})</span>
+        {% else %}
+        <span class="text-danger stock-status"><i class="fas fa-times-circle me-1"></i>Hết hàng</span>
+        {% endif %}
+        <button type="button" class="btn btn-outline-secondary btn-sm px-2 py-1" id="refreshStockBtn"
+                onclick="manualRefresh()" title="Cập nhật tồn kho">
+          <i class="fas fa-sync-alt" id="refreshIcon" style="font-size:.75rem;"></i>
+        </button>
+        <span id="refreshMsg" class="text-muted" style="font-size:.75rem;display:none;">Đã cập nhật</span>
+      </div>
+
+      {% if total_stock > 0 %}
+      {% if not user %}
+      <div class="alert alert-warning py-3 mb-4 d-flex align-items-center gap-3">
+        <i class="fas fa-lock fa-lg text-warning"></i>
+        <div>
+          <div class="fw-semibold">Bạn cần đăng nhập để mua hàng</div>
+          <a href="/login?next=/products/{{ product.code }}" class="btn btn-danger btn-sm mt-2">
+            <i class="fas fa-sign-in-alt me-1"></i>Đăng nhập ngay
+          </a>
+          <a href="/register" class="btn btn-outline-secondary btn-sm mt-2 ms-1">
+            <i class="fas fa-user-plus me-1"></i>Đăng ký
+          </a>
+        </div>
+      </div>
+      {% else %}
+      <form action="/buy-now" method="post" class="mb-4">
+        <input type="hidden" name="product_code" value="{{ product.code }}">
+
+        {% if lots %}
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Lô hàng</label>
+          <select name="lot_id" class="form-select">
+            <option value="0">-- Bất kỳ --</option>
+            {% for lot in lots %}
+            <option value="{{ lot.id }}">{{ lot.lot_code }} ({{ lot.production_date }})</option>
+            {% endfor %}
+          </select>
+        </div>
+        {% endif %}
+
+        {% if tones %}
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Tone màu</label>
+          <div class="d-flex gap-2 flex-wrap">
+            {% for tone in tones %}
+            <div>
+              <input type="radio" class="btn-check" name="tone_code"
+                     id="tone{{ loop.index }}" value="{{ tone.tone_code }}"
+                     {% if loop.first %}checked{% endif %}
+                     {% if total_stock == 0 %}disabled{% endif %}>
+              <label class="btn btn-sm {% if total_stock == 0 %}btn-outline-secondary opacity-50{% else %}btn-outline-danger{% endif %}"
+                     for="tone{{ loop.index }}">
+                {{ tone.tone_name }}
+              </label>
+            </div>
+            {% endfor %}
+            <div>
+              <input type="radio" class="btn-check" name="tone_code" id="toneAny" value="">
+              <label class="btn btn-outline-secondary btn-sm" for="toneAny">Bất kỳ</label>
+            </div>
+          </div>
+        </div>
+        {% endif %}
+
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Số lượng ({{ product.unit }})</label>
+          <div class="input-group" style="width:160px;">
+            <button type="button" class="btn btn-outline-secondary" onclick="adjustQty(-1)">−</button>
+            <input type="number" name="quantity" id="qty" value="1" min="1" max="{{ total_stock }}"
+                   class="form-control text-center qty-input">
+            <button type="button" class="btn btn-outline-secondary" onclick="adjustQty(1)">+</button>
+          </div>
+        </div>
+
+        <div class="d-flex gap-3">
+          <button type="submit" class="btn btn-danger btn-lg px-5">
+            <i class="fas fa-bolt me-2"></i>Mua ngay
+          </button>
+        </div>
+      </form>
+      {% endif %}{# end if user #}
+      {% endif %}{# end if total_stock #}
+
+      {% if product.description %}
+      <div class="border-top pt-3">
+        <h6 class="fw-bold">Mô tả sản phẩm</h6>
+        <p class="text-muted">{{ product.description }}</p>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Related products -->
+  {% if related %}
+  <div class="mt-5">
+    <h4 class="fw-bold mb-4">Sản phẩm liên quan</h4>
+    <div class="row g-3">
+      {% for p in related %}
+      <div class="col-6 col-md-3">
+        <div class="card product-card shadow-sm">
+          <a href="/products/{{ p.code }}">
+            <img src="{{ p.image_url or 'https://placehold.co/400x300?text=No+Image' }}"
+                 class="card-img-top" alt="{{ p.name }}">
+          </a>
+          <div class="card-body">
+            <h6 class="card-title"><a href="/products/{{ p.code }}" class="text-dark text-decoration-none">{{ p.name }}</a></h6>
+            <span class="price-tag">{{ "{:,.0f}".format(p.price) }}đ/m²</span>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function adjustQty(delta) {
+  const el = document.getElementById('qty');
+  el.value = Math.max(1, parseInt(el.value) + delta);
+}
+
+const PRODUCT_ID = "{{ product.code }}";
+
+function refreshStock(isManual) {
+  const icon = document.getElementById('refreshIcon');
+  const btn = document.getElementById('refreshStockBtn');
+  const msg = document.getElementById('refreshMsg');
+  if (isManual && icon) { icon.classList.add('fa-spin'); btn.disabled = true; }
+
+  fetch('/api/tone-stock/' + PRODUCT_ID)
+    .then(r => r.json())
+    .then(data => {
+      const totalStock = data.total || 0;
+      // Cập nhật trạng thái tồn kho
+      const stockEl = document.querySelector('.stock-status');
+      if (stockEl) {
+        if (totalStock > 0) {
+          stockEl.className = 'text-success stock-status';
+          stockEl.innerHTML = '<i class="fas fa-check-circle me-1"></i>Còn hàng (' + totalStock + ' {{ product.unit }})';
+        } else {
+          stockEl.className = 'text-danger stock-status';
+          stockEl.innerHTML = '<i class="fas fa-times-circle me-1"></i>Hết hàng';
+        }
+      }
+      // Bật/tắt tất cả tone theo tồn kho tổng
+      document.querySelectorAll('input[name="tone_code"]').forEach(input => {
+        input.disabled = (totalStock === 0);
+      });
+      if (isManual && msg) {
+        msg.style.display = 'inline';
+        setTimeout(() => { msg.style.display = 'none'; }, 2000);
+      }
+    })
+    .catch(() => {})
+    .finally(() => {
+      if (isManual && icon) { icon.classList.remove('fa-spin'); btn.disabled = false; }
+    });
+}
+
+function manualRefresh() { refreshStock(true); }
+
+setInterval(function(){ refreshStock(false); }, 21600000); // 6 tiếng
+</script>
+{% endblock %}

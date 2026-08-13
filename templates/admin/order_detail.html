@@ -1,0 +1,374 @@
+{% extends "admin/base.html" %}
+{% block title %}Đơn hàng {{ order.order_code }}{% endblock %}
+{% block page_title %}Chi tiết đơn hàng{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h4 class="fw-bold mb-1 text-danger">{{ order.order_code }}</h4>
+    <small class="text-muted">Ngày đặt: {{ order.created_at.strftime('%d/%m/%Y %H:%M') }}</small>
+  </div>
+  <div class="d-flex gap-2">
+    {# Nút hành động: chỉ BH, TPBH và admin mới được thao tác #}
+    {% set can_act = user.role in ('admin', 'TPBH', 'BH', 'staff') or can(user.role, '*') %}
+
+    {% if can_act %}
+      {% if order.status == 'pending' %}
+      <form action="/admin/orders/{{ order.order_code }}/confirm" method="post" class="d-inline">
+        <button class="btn btn-success fw-semibold"
+                onclick="return confirm('Xác nhận đơn hàng này? Kho sẽ bị trừ số lượng.')">
+          <i class="fas fa-check me-2"></i>Xác nhận đơn
+        </button>
+      </form>
+      {% endif %}
+
+      {% if order.status == 'confirmed' %}
+      <form action="/admin/orders/{{ order.order_code }}/deliver" method="post" class="d-inline">
+        <button class="btn btn-danger fw-semibold">
+          <i class="fas fa-truck me-2"></i>Đánh dấu đã giao
+        </button>
+      </form>
+      {% endif %}
+
+
+      {% if order.status in ('pending', 'confirmed') %}
+      <button class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#cancelModal">
+        <i class="fas fa-times me-2"></i>Hủy đơn
+      </button>
+      {% endif %}
+      {% if order.status == 'delivered' and can_act %}
+      <button class="btn btn-outline-warning" data-bs-toggle="modal" data-bs-target="#returnModal">
+        <i class="fas fa-undo me-2"></i>Ghi nhận trả hàng
+      </button>
+      {% endif %}
+    {% endif %}
+    <a href="/admin/orders" class="btn btn-outline-secondary">
+      <i class="fas fa-arrow-left me-2"></i>Quay lại
+    </a>
+  </div>
+</div>
+
+<div class="row g-4">
+  <!-- Order info -->
+  <div class="col-md-4">
+    <div class="card border-0 shadow-sm mb-4">
+      <div class="card-header bg-white fw-bold">Thông tin đơn hàng</div>
+      <div class="card-body">
+        <div class="mb-3">
+          <label class="text-muted small">Trạng thái</label>
+          <div>
+            {% if order.status == 'pending' %}
+            <span class="badge bg-warning text-dark fs-6">Chờ xác nhận</span>
+            {% elif order.status == 'confirmed' %}
+            <span class="badge bg-success fs-6">Đã xác nhận</span>
+            {% elif order.status == 'delivered' %}
+            <span class="badge bg-primary fs-6">Đã giao hàng</span>
+            {% else %}
+            <span class="badge bg-secondary fs-6">Đã hủy</span>
+            {% endif %}
+          </div>
+        </div>
+        <div class="mb-3">
+          <label class="text-muted small">Phương thức thanh toán</label>
+          <div>
+            {% if order.payment_method == 'cod' %}Tiền mặt khi nhận hàng
+            {% elif order.payment_method == 'transfer' %}Chuyển khoản ngân hàng
+            {% else %}Thanh toán online{% endif %}
+          </div>
+          <div>
+            {% if order.payment_status == 'paid' %}
+            <span class="text-success small"><i class="fas fa-check me-1"></i>Đã thanh toán</span>
+            {% else %}
+            <span class="text-warning small"><i class="fas fa-clock me-1"></i>Chưa thanh toán</span>
+            {% endif %}
+          </div>
+        </div>
+        {% if order.confirmed_at %}
+        <div class="mb-3">
+          <label class="text-muted small">Xác nhận lúc</label>
+          <div>{{ order.confirmed_at.strftime('%d/%m/%Y %H:%M') }}</div>
+        </div>
+        {% endif %}
+        {% if order.delivered_at %}
+        <div class="mb-3">
+          <label class="text-muted small">Giao hàng lúc</label>
+          <div>{{ order.delivered_at.strftime('%d/%m/%Y %H:%M') }}</div>
+        </div>
+        {% endif %}
+        {% if order.note %}
+        <div>
+          <label class="text-muted small">Ghi chú</label>
+          <div class="text-muted">{{ order.note }}</div>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white fw-bold">Thông tin khách hàng</div>
+      <div class="card-body">
+        <div class="mb-2"><i class="fas fa-user me-2 text-muted"></i>{{ order.customer_name }}</div>
+        <div class="mb-2"><i class="fas fa-phone me-2 text-muted"></i>{{ order.customer_phone }}</div>
+        <div><i class="fas fa-map-marker-alt me-2 text-muted"></i>{{ order.customer_address }}</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Order details -->
+  <div class="col-md-8">
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white fw-bold">Chi tiết sản phẩm</div>
+      <div class="table-responsive">
+        <table class="table mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>Sản phẩm</th>
+              <th class="text-center">Lô / Tone</th>
+              <th class="text-center">SL</th>
+              <th class="text-end">Đơn giá</th>
+              <th class="text-end">Thành tiền</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for d in order.details %}
+            <tr>
+              <td>
+                <a href="/products/{{ d.product.code }}" class="text-dark text-decoration-none fw-semibold">
+                  {{ d.product.name }}
+                </a><br>
+                <small class="text-muted">{{ d.product.code }} | {{ d.product.size }}</small>
+              </td>
+              <td class="text-center">
+                {% if d.lot %}<span class="badge bg-light text-dark border">{{ d.lot.lot_code }}</span>{% endif %}
+                {% if d.tone %}<span class="badge bg-light text-dark border">{{ d.tone.tone_name }}</span>{% endif %}
+              </td>
+              <td class="text-center">{{ d.quantity }} {{ d.product.unit }}</td>
+              <td class="text-end">{{ "{:,.0f}".format(d.unit_price) }}đ</td>
+              <td class="text-end fw-semibold">{{ "{:,.0f}".format(d.line_total) }}đ</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+          <tfoot class="table-light">
+            <tr>
+              <th colspan="4" class="text-end">Tổng cộng</th>
+              <th class="text-end text-danger fs-5">{{ "{:,.0f}".format(order.total_amount) }}đ</th>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Payments section -->
+<div class="row g-4 mt-0">
+  <div class="col-12">
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white fw-bold d-flex justify-content-between align-items-center">
+        <span><i class="fas fa-money-bill-wave me-2 text-success"></i>Lịch sử thanh toán</span>
+        {% if can_act %}
+        <button class="btn btn-sm btn-success" data-bs-toggle="modal" data-bs-target="#paymentModal">
+          <i class="fas fa-plus me-1"></i>Ghi nhận thanh toán
+        </button>
+        {% endif %}
+      </div>
+      {% if msg == 'payment_saved' %}
+      <div class="alert alert-success alert-dismissible fade show mx-3 mt-2 py-2">
+        <i class="fas fa-check-circle me-1"></i>Đã lưu thanh toán.
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+      </div>
+      {% endif %}
+      <div class="table-responsive">
+        <table class="table mb-0 align-middle">
+          <thead class="table-light">
+            <tr>
+              <th>Ngày TT</th>
+              <th>Phương thức</th>
+              <th>Số tham chiếu</th>
+              <th class="text-end">Số tiền</th>
+              <th>Ghi chú</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for p in payments %}
+            <tr>
+              <td>{{ p.payment_date.strftime('%d/%m/%Y %H:%M') if p.payment_date else '—' }}</td>
+              <td>
+                {% if p.method == 'transfer' %}Chuyển khoản
+                {% elif p.method == 'cash' %}Tiền mặt
+                {% elif p.method == 'cod' %}COD
+                {% else %}{{ p.method or '—' }}{% endif %}
+              </td>
+              <td><code class="text-muted small">{{ p.reference or '—' }}</code></td>
+              <td class="text-end fw-semibold text-success">{{ "{:,.0f}".format(p.amount) }}đ</td>
+              <td class="text-muted small">{{ p.note or '' }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="5" class="text-center text-muted py-3">Chưa có thanh toán nào</td></tr>
+            {% endfor %}
+          </tbody>
+          {% if payments %}
+          <tfoot class="table-light">
+            <tr>
+              <th colspan="3" class="text-end">Tổng đã thanh toán</th>
+              <th class="text-end text-success">{{ "{:,.0f}".format(total_paid) }}đ</th>
+              <th></th>
+            </tr>
+            <tr>
+              <th colspan="3" class="text-end text-muted" style="font-size:.85rem;">Còn lại</th>
+              <th class="text-end {% if total_paid >= order.total_amount | float %}text-success{% else %}text-danger{% endif %}" style="font-size:.9rem;">
+                {{ "{:,.0f}".format([order.total_amount | float - total_paid, 0] | max) }}đ
+              </th>
+              <th></th>
+            </tr>
+          </tfoot>
+          {% endif %}
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Returns section -->
+{% if returns %}
+<div class="row g-4 mt-0">
+  <div class="col-12">
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white fw-bold d-flex align-items-center gap-2">
+        <i class="fas fa-undo text-warning"></i>Lịch sử trả hàng
+      </div>
+      <div class="table-responsive">
+        <table class="table table-sm mb-0 align-middle" style="font-size:.85rem;">
+          <thead class="table-light">
+            <tr><th>Ngày trả</th><th>Lý do</th><th class="text-end">Hoàn tiền</th><th>Trạng thái</th><th>Người xử lý</th></tr>
+          </thead>
+          <tbody>
+            {% for r in returns %}
+            <tr>
+              <td>{{ r.return_date.strftime('%d/%m/%Y') if r.return_date else '—' }}</td>
+              <td>{{ r.reason or '—' }}</td>
+              <td class="text-end fw-semibold text-warning">{{ "{:,.0f}".format(r.refund_amount) }}đ</td>
+              <td><span class="badge bg-info">{{ r.status }}</span></td>
+              <td class="text-muted small">{{ r.processed_by or '—' }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% if msg == 'return_saved' %}
+<div class="alert alert-success alert-dismissible fade show mt-3 py-2">
+  <i class="fas fa-check-circle me-1"></i>Đã ghi nhận trả hàng.
+  <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+</div>
+{% endif %}
+
+<!-- Cancel modal -->
+<div class="modal fade" id="cancelModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <form action="/admin/orders/{{ order.order_code }}/cancel" method="post">
+        <div class="modal-header">
+          <h5 class="modal-title">Hủy đơn hàng</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <label class="form-label">Lý do hủy</label>
+          <textarea name="reason" class="form-control" rows="3" required></textarea>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+          <button type="submit" class="btn btn-danger">Xác nhận hủy</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Payment modal -->
+<!-- Return modal -->
+{% if order.status == 'delivered' and can_act %}
+<div class="modal fade" id="returnModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered" style="max-width:440px;">
+    <div class="modal-content border-0 shadow">
+      <form action="/admin/orders/{{ order.order_code }}/return-record" method="post">
+        <div class="modal-header text-white" style="background:linear-gradient(135deg,#92400e,#f59e0b);">
+          <h6 class="modal-title mb-0 fw-bold"><i class="fas fa-undo me-2"></i>Ghi nhận trả hàng</h6>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body px-4 py-3">
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Lý do trả hàng <span class="text-danger">*</span></label>
+            <textarea name="reason" class="form-control" rows="3" required placeholder="Mô tả lý do trả hàng..."></textarea>
+          </div>
+          <div class="mb-2">
+            <label class="form-label fw-semibold">Số tiền hoàn trả (đ)</label>
+            <input type="number" name="refund_amount" class="form-control" min="0" step="1000" value="0"
+                   placeholder="{{ order.total_amount | int }}">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Đóng</button>
+          <button type="submit" class="btn btn-warning btn-sm px-4 fw-semibold">
+            <i class="fas fa-save me-1"></i>Lưu
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+{% if can_act %}
+<div class="modal fade" id="paymentModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered" style="max-width:440px;">
+    <div class="modal-content border-0 shadow">
+      <form action="/admin/orders/{{ order.order_code }}/payment" method="post">
+        <div class="modal-header text-white" style="background:linear-gradient(135deg,#166534,#16a34a);">
+          <h6 class="modal-title mb-0 fw-bold"><i class="fas fa-money-bill-wave me-2"></i>Ghi nhận thanh toán</h6>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body px-4 py-3">
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Số tiền <span class="text-danger">*</span></label>
+            <div class="input-group">
+              <input type="number" name="amount" class="form-control" min="1" step="1000"
+                     required placeholder="{{ order.total_amount | int }}">
+              <span class="input-group-text">đ</span>
+            </div>
+            <div class="form-text">Tổng đơn: <strong>{{ "{:,.0f}".format(order.total_amount) }}đ</strong>
+              {% if total_paid > 0 %} | Đã trả: <strong>{{ "{:,.0f}".format(total_paid) }}đ</strong>{% endif %}
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Phương thức</label>
+            <select name="method" class="form-select">
+              <option value="transfer">Chuyển khoản ngân hàng</option>
+              <option value="cash">Tiền mặt</option>
+              <option value="cod">COD</option>
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Số tham chiếu / Mã giao dịch</label>
+            <input type="text" name="reference" class="form-control" placeholder="VD: TC123456789">
+          </div>
+          <div class="mb-2">
+            <label class="form-label fw-semibold">Ghi chú</label>
+            <textarea name="note" class="form-control form-control-sm" rows="2" placeholder="Ghi chú thêm..."></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Đóng</button>
+          <button type="submit" class="btn btn-success btn-sm px-4 fw-semibold">
+            <i class="fas fa-save me-1"></i>Lưu thanh toán
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

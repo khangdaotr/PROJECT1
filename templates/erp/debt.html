@@ -1,0 +1,198 @@
+{% extends "erp/base.html" %}
+{% block title %}Công nợ{% endblock %}
+{% block page_title %}Quản lý Công nợ{% endblock %}
+
+{% block content %}
+{% if msg == 'paid_receivable' %}<div class="alert alert-success alert-dismissible fade show py-2"><i class="fas fa-check-circle me-2"></i>Đã ghi nhận thu tiền. <button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>{% endif %}
+{% if msg == 'paid_payable' %}<div class="alert alert-success alert-dismissible fade show py-2"><i class="fas fa-check-circle me-2"></i>Đã ghi nhận thanh toán. <button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>{% endif %}
+
+<div class="row g-3 mb-4">
+  <div class="col-md-6">
+    <div class="stat-card stat-green">
+      <div><div class="stat-number">{{ "{:,.0f}".format(total_receivable / 1_000_000) }}M</div><div class="stat-label">Tổng công nợ phải thu</div></div>
+      <div class="stat-icon"><i class="fas fa-hand-holding-usd"></i></div>
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="stat-card stat-red">
+      <div><div class="stat-number">{{ "{:,.0f}".format(total_payable / 1_000_000) }}M</div><div class="stat-label">Tổng công nợ phải trả</div></div>
+      <div class="stat-icon"><i class="fas fa-file-invoice-dollar"></i></div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+
+  <!-- Phải thu -->
+  <div class="col-lg-6">
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white fw-bold">
+        <i class="fas fa-arrow-circle-down text-success me-2"></i>Công nợ phải thu
+        {% set unpaid_r = receivables | selectattr('status', 'ne', 'paid') | list %}
+        {% if unpaid_r %}<span class="badge bg-danger ms-2">{{ unpaid_r | length }}</span>{% endif %}
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover table-sm mb-0 align-middle" style="font-size:.84rem;">
+          <thead class="table-light">
+            <tr><th class="ps-3">Đơn hàng</th><th>Phải thu</th><th>Đã thu</th><th>Còn lại</th><th>Trạng thái</th><th></th></tr>
+          </thead>
+          <tbody>
+            {% for r in receivables %}
+            <tr {% if r.status == 'paid' %}class="table-success bg-opacity-25"{% endif %}>
+              <td class="ps-3"><a href="/admin/orders/{{ r.order_code }}" class="fw-semibold text-decoration-none">{{ r.order_code }}</a></td>
+              <td>{{ "{:,.0f}".format(r.amount) }}đ</td>
+              <td class="text-success">{{ "{:,.0f}".format(r.paid_amount) }}đ</td>
+              <td class="fw-bold {% if r.status != 'paid' %}text-danger{% else %}text-muted{% endif %}">
+                {{ "{:,.0f}".format(r.amount - r.paid_amount) }}đ
+              </td>
+              <td>
+                {% if r.status == 'paid' %}
+                <span class="badge bg-success">Đã thu</span>
+                {% else %}
+                <span class="badge bg-warning text-dark">Chưa thu</span>
+                {% endif %}
+              </td>
+              <td>
+                {% if r.status != 'paid' and can(user.role, 'finance_manage') %}
+                <button type="button" class="btn btn-sm btn-outline-success px-2"
+                        data-bs-toggle="modal" data-bs-target="#payReceivableModal"
+                        data-code="{{ r.order_code }}"
+                        data-remaining="{{ r.amount - r.paid_amount }}">
+                  <i class="fas fa-money-bill-wave"></i>
+                </button>
+                {% endif %}
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="6" class="text-center text-muted py-4">Không có công nợ phải thu</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Phải trả -->
+  <div class="col-lg-6">
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white fw-bold">
+        <i class="fas fa-arrow-circle-up text-danger me-2"></i>Công nợ phải trả (NCC)
+        {% set unpaid_p = payables | selectattr('status', 'ne', 'paid') | list %}
+        {% if unpaid_p %}<span class="badge bg-warning text-dark ms-2">{{ unpaid_p | length }}</span>{% endif %}
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover table-sm mb-0 align-middle" style="font-size:.84rem;">
+          <thead class="table-light">
+            <tr><th class="ps-3">Đơn mua</th><th>Phải trả</th><th>Đã trả</th><th>Còn lại</th><th>Trạng thái</th><th></th></tr>
+          </thead>
+          <tbody>
+            {% for p in payables %}
+            <tr {% if p.status == 'paid' %}class="table-success bg-opacity-25"{% endif %}>
+              <td class="ps-3"><span class="fw-semibold">{{ p.po_code }}</span></td>
+              <td>{{ "{:,.0f}".format(p.amount) }}đ</td>
+              <td class="text-success">{{ "{:,.0f}".format(p.paid_amount) }}đ</td>
+              <td class="fw-bold {% if p.status != 'paid' %}text-danger{% else %}text-muted{% endif %}">
+                {{ "{:,.0f}".format(p.amount - p.paid_amount) }}đ
+              </td>
+              <td>
+                {% if p.status == 'paid' %}
+                <span class="badge bg-success">Đã trả</span>
+                {% else %}
+                <span class="badge bg-warning text-dark">Chưa trả</span>
+                {% endif %}
+              </td>
+              <td>
+                {% if p.status != 'paid' and can(user.role, 'finance_manage') %}
+                <button type="button" class="btn btn-sm btn-outline-danger px-2"
+                        data-bs-toggle="modal" data-bs-target="#payPayableModal"
+                        data-code="{{ p.po_code }}"
+                        data-remaining="{{ p.amount - p.paid_amount }}">
+                  <i class="fas fa-money-bill-wave"></i>
+                </button>
+                {% endif %}
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="6" class="text-center text-muted py-4">Không có công nợ phải trả</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Modal thu tiền -->
+<div class="modal fade" id="payReceivableModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered" style="max-width:380px;">
+    <div class="modal-content border-0 shadow">
+      <form id="payReceivableForm" method="post">
+        <div class="modal-header bg-success text-white border-0">
+          <h6 class="modal-title"><i class="fas fa-hand-holding-usd me-2"></i>Ghi nhận thu tiền</h6>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Số tiền thu (đ)</label>
+            <input type="number" name="paid_amount" id="payReceivableAmt" class="form-control" min="1000" step="1000" required>
+            <div class="form-text" id="payReceivableRemaining"></div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Huỷ</button>
+          <button type="submit" class="btn btn-success btn-sm px-4"><i class="fas fa-save me-1"></i>Xác nhận thu</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Modal trả tiền -->
+<div class="modal fade" id="payPayableModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered" style="max-width:380px;">
+    <div class="modal-content border-0 shadow">
+      <form id="payPayableForm" method="post">
+        <div class="modal-header bg-danger text-white border-0">
+          <h6 class="modal-title"><i class="fas fa-money-bill-wave me-2"></i>Ghi nhận thanh toán NCC</h6>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Số tiền thanh toán (đ)</label>
+            <input type="number" name="paid_amount" id="payPayableAmt" class="form-control" min="1000" step="1000" required>
+            <div class="form-text" id="payPayableRemaining"></div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Huỷ</button>
+          <button type="submit" class="btn btn-danger btn-sm px-4"><i class="fas fa-save me-1"></i>Xác nhận trả</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.getElementById('payReceivableModal').addEventListener('show.bs.modal', function(e) {
+  const btn = e.relatedTarget;
+  const code = btn.dataset.code;
+  const rem  = parseFloat(btn.dataset.remaining);
+  document.getElementById('payReceivableForm').action = `/erp/debt/receivable/${code}/pay`;
+  document.getElementById('payReceivableAmt').value = rem;
+  document.getElementById('payReceivableAmt').max   = rem;
+  document.getElementById('payReceivableRemaining').textContent = `Còn lại: ${rem.toLocaleString('vi-VN')}đ`;
+});
+document.getElementById('payPayableModal').addEventListener('show.bs.modal', function(e) {
+  const btn = e.relatedTarget;
+  const code = btn.dataset.code;
+  const rem  = parseFloat(btn.dataset.remaining);
+  document.getElementById('payPayableForm').action = `/erp/debt/payable/${code}/pay`;
+  document.getElementById('payPayableAmt').value = rem;
+  document.getElementById('payPayableAmt').max   = rem;
+  document.getElementById('payPayableRemaining').textContent = `Còn lại: ${rem.toLocaleString('vi-VN')}đ`;
+});
+</script>
+{% endblock %}

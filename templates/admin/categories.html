@@ -1,0 +1,123 @@
+{% extends "admin/base.html" %}
+{% block title %}Danh mục sản phẩm{% endblock %}
+{% block page_title %}Nhóm & Danh mục sản phẩm{% endblock %}
+
+{% block content %}
+{% if msg == 'group_added' %}<div class="alert alert-success alert-dismissible fade show py-2"><i class="fas fa-check-circle me-2"></i>Đã thêm nhóm danh mục. <button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>{% endif %}
+{% if msg == 'category_added' %}<div class="alert alert-success alert-dismissible fade show py-2"><i class="fas fa-check-circle me-2"></i>Đã thêm danh mục. <button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>{% endif %}
+
+<div class="row g-4">
+  <!-- Thêm nhóm -->
+  <div class="col-md-6">
+    <div class="card border-0 shadow-sm mb-4">
+      <div class="card-header bg-white fw-bold"><i class="fas fa-layer-group me-2 text-danger"></i>Thêm nhóm danh mục</div>
+      <div class="card-body">
+        <form action="/admin/categories/group/add" method="post" class="row g-2">
+          <div class="col-5">
+            <input type="text" name="code" class="form-control form-control-sm" placeholder="Mã nhóm (VD: GACH)" required>
+          </div>
+          <div class="col-5">
+            <input type="text" name="name" class="form-control form-control-sm" placeholder="Tên nhóm" required>
+          </div>
+          <div class="col-2">
+            <button type="submit" class="btn btn-sm btn-danger w-100"><i class="fas fa-plus"></i></button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Danh sách nhóm -->
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white fw-bold"><i class="fas fa-th-large me-2"></i>Nhóm danh mục ({{ groups|length }})</div>
+      <div class="table-responsive">
+        <table class="table table-sm table-hover mb-0" style="font-size:.85rem;">
+          <thead class="table-light">
+            <tr><th class="ps-3">Mã</th><th>Tên</th><th class="text-center">Số DM</th></tr>
+          </thead>
+          <tbody>
+            {% for g in groups %}
+            <tr>
+              <td class="ps-3"><code style="color:var(--cr);">{{ g.code }}</code></td>
+              <td class="fw-semibold">{{ g.name }}</td>
+              <td class="text-center">{{ g.categories|length }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="3" class="text-center text-muted py-3">Chưa có nhóm nào</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Thêm danh mục + danh sách -->
+  <div class="col-md-6">
+    <div class="card border-0 shadow-sm mb-4">
+      <div class="card-header bg-white fw-bold"><i class="fas fa-plus-circle me-2 text-success"></i>Thêm danh mục</div>
+      <div class="card-body">
+        <form action="/admin/categories/category/add" method="post">
+          <div class="row g-2">
+            <div class="col-6">
+              <input type="text" name="code" class="form-control form-control-sm" placeholder="Mã DM (VD: GACH-60x60)" required>
+            </div>
+            <div class="col-6">
+              <select name="group_code" class="form-select form-select-sm" required>
+                <option value="">-- Chọn nhóm --</option>
+                {% for g in groups %}
+                <option value="{{ g.code }}">{{ g.code }} – {{ g.name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-8">
+              <input type="text" name="name" class="form-control form-control-sm" placeholder="Tên danh mục" required>
+            </div>
+            <div class="col-2">
+              <input type="number" name="sort_order" class="form-control form-control-sm" placeholder="Thứ tự" value="0">
+            </div>
+            <div class="col-2">
+              <button type="submit" class="btn btn-sm btn-success w-100"><i class="fas fa-save"></i></button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Danh sách danh mục -->
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white fw-bold"><i class="fas fa-list me-2"></i>Danh mục ({{ categories|length }})</div>
+      <div class="table-responsive" style="max-height:400px;overflow-y:auto;">
+        <table class="table table-sm table-hover mb-0" style="font-size:.83rem;">
+          <thead class="table-light">
+            <tr><th class="ps-3">Mã</th><th>Tên</th><th>Nhóm</th><th class="text-center">Trạng thái</th><th></th></tr>
+          </thead>
+          <tbody>
+            {% for c in categories %}
+            <tr>
+              <td class="ps-3"><code style="font-size:.75rem;color:var(--cr);">{{ c.code }}</code></td>
+              <td>{{ c.name }}</td>
+              <td class="text-muted small">{{ c.group_code }}</td>
+              <td class="text-center">
+                {% if c.is_active %}
+                <span class="badge bg-success">Dùng</span>
+                {% else %}
+                <span class="badge bg-secondary">Tắt</span>
+                {% endif %}
+              </td>
+              <td>
+                <form action="/admin/categories/category/{{ c.code }}/toggle" method="post">
+                  <button class="btn btn-xs btn-outline-secondary px-1 py-0" style="font-size:.72rem;">
+                    {{ 'Tắt' if c.is_active else 'Bật' }}
+                  </button>
+                </form>
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="5" class="text-center text-muted py-3">Chưa có danh mục nào</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

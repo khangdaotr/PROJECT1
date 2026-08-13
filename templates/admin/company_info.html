@@ -1,0 +1,55 @@
+{% extends "admin/base.html" %}
+{% block title %}Thông tin công ty{% endblock %}
+{% block page_title %}Thông tin công ty{% endblock %}
+{% block content %}
+{% if msg == 'saved' %}<div class="alert alert-success alert-dismissible fade show py-2"><i class="fas fa-check-circle me-2"></i>Đã lưu thông tin công ty. <button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>{% endif %}
+<div class="row justify-content-center">
+  <div class="col-lg-6">
+    <div class="card border-0 shadow-sm">
+      <div class="card-header fw-bold">
+        <i class="fas fa-building me-2" style="color:var(--cr);"></i>Thông tin công ty (sys_site)
+      </div>
+      <div class="card-body">
+        <form action="/admin/company-info/save" method="post">
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Tên công ty <span class="text-danger">*</span></label>
+            <input type="text" name="name" class="form-control" required
+                   value="{{ site.name if site else 'Công ty Cổ phần Thắng Cường' }}">
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Địa chỉ</label>
+            <input type="text" name="address" class="form-control"
+                   value="{{ site.address if site else '' }}"
+                   placeholder="Địa chỉ đầy đủ">
+          </div>
+          <div class="row g-2 mb-3">
+            <div class="col-6">
+              <label class="form-label fw-semibold">Hotline</label>
+              <input type="text" name="phone" class="form-control"
+                     value="{{ site.phone if site else '' }}" placeholder="0210.3861.090">
+            </div>
+            <div class="col-6">
+              <label class="form-label fw-semibold">Email</label>
+              <input type="email" name="email" class="form-control"
+                     value="{{ site.email if site else '' }}" placeholder="email@company.vn">
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Mã số thuế</label>
+            <input type="text" name="tax_code" class="form-control"
+                   value="{{ site.tax_code if site else '' }}" placeholder="0123456789">
+          </div>
+          <button type="submit" class="btn btn-danger w-100 fw-semibold">
+            <i class="fas fa-save me-1"></i>Lưu thông tin
+          </button>
+        </form>
+      </div>
+    </div>
+    <div class="alert alert-light border mt-3 small">
+      <i class="fas fa-info-circle me-1 text-primary"></i>
+      Thông tin này được dùng trong: email tuyển dụng, phiếu lương, footer website.
+      Sau khi lưu, dữ liệu được cập nhật ngay không cần restart server.
+    </div>
+  </div>
+</div>
+{% endblock %}

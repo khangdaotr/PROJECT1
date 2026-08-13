@@ -1,0 +1,187 @@
+{% extends "admin/base.html" %}
+{% block title %}Tài chính{% endblock %}
+{% block page_title %}Tổng quan tài chính{% endblock %}
+
+{% block content %}
+<!-- Period selector -->
+<div class="card border-0 shadow-sm mb-4">
+  <div class="card-body">
+    <form method="get" class="row g-2 align-items-end">
+      <div class="col-md-2">
+        <label class="form-label form-label-sm">Tháng</label>
+        <select name="month" class="form-select form-select-sm">
+          {% for m in range(1,13) %}
+          <option value="{{ m }}" {% if m == month %}selected{% endif %}>Tháng {{ m }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label form-label-sm">Năm</label>
+        <input type="number" name="year" value="{{ year }}" class="form-control form-control-sm">
+      </div>
+      <div class="col-auto">
+        <button class="btn btn-danger btn-sm"><i class="fas fa-filter me-1"></i>Xem</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- KPIs -->
+<div class="row g-4 mb-4">
+  <div class="col-md-4">
+    <div class="stat-card stat-green">
+      <div>
+        <div class="stat-number">{{ "{:,.0f}".format(revenue_from_orders / 1_000_000) }}M</div>
+        <div class="stat-label">Doanh thu từ đơn hàng (tháng {{ month }})</div>
+      </div>
+      <div class="stat-icon"><i class="fas fa-chart-bar"></i></div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="stat-card stat-red">
+      <div>
+        <div class="stat-number">{{ "{:,.0f}".format(payroll_cost / 1_000_000) }}M</div>
+        <div class="stat-label">Chi phí lương (tháng {{ month }})</div>
+      </div>
+      <div class="stat-icon"><i class="fas fa-money-check-alt"></i></div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="stat-card stat-blue">
+      <div>
+        <div class="stat-number">{{ "{:,.0f}".format((revenue_from_orders - payroll_cost) / 1_000_000) }}M</div>
+        <div class="stat-label">Lợi nhuận ước tính</div>
+      </div>
+      <div class="stat-icon"><i class="fas fa-piggy-bank"></i></div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <!-- Receivables -->
+  <div class="col-md-6">
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white fw-bold">
+        <i class="fas fa-arrow-down text-success me-2"></i>Công nợ phải thu
+        <span class="badge bg-danger ms-2">{{ receivables | length }}</span>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-sm mb-0">
+          <thead class="table-light">
+            <tr><th>Đơn hàng</th><th>Số tiền</th><th>Đã thu</th><th>Còn lại</th><th>Hạn</th></tr>
+          </thead>
+          <tbody>
+            {% for r in receivables %}
+            <tr>
+              <td>#{{ r.order_code }}</td>
+              <td>{{ "{:,.0f}".format(r.amount) }}</td>
+              <td class="text-success">{{ "{:,.0f}".format(r.paid_amount) }}</td>
+              <td class="text-danger fw-bold">{{ "{:,.0f}".format(r.amount - r.paid_amount) }}</td>
+              <td><small>{{ r.due_date }}</small></td>
+            </tr>
+            {% else %}
+            <tr><td colspan="5" class="text-center text-muted py-3">Không có công nợ phải thu</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Payables -->
+  <div class="col-md-6">
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white fw-bold">
+        <i class="fas fa-arrow-up text-danger me-2"></i>Công nợ phải trả
+        <span class="badge bg-warning text-dark ms-2">{{ payables | length }}</span>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-sm mb-0">
+          <thead class="table-light">
+            <tr><th>PO</th><th>Số tiền</th><th>Đã trả</th><th>Còn lại</th><th>Hạn</th></tr>
+          </thead>
+          <tbody>
+            {% for p in payables %}
+            <tr>
+              <td>#{{ p.po_code }}</td>
+              <td>{{ "{:,.0f}".format(p.amount) }}</td>
+              <td class="text-success">{{ "{:,.0f}".format(p.paid_amount) }}</td>
+              <td class="text-danger fw-bold">{{ "{:,.0f}".format(p.amount - p.paid_amount) }}</td>
+              <td><small>{{ p.due_date }}</small></td>
+            </tr>
+            {% else %}
+            <tr><td colspan="5" class="text-center text-muted py-3">Không có công nợ phải trả</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Recent transactions -->
+<div class="card border-0 shadow-sm mt-4">
+  <div class="card-header bg-white fw-bold">
+    <i class="fas fa-exchange-alt me-2"></i>Giao dịch thu chi gần đây
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+      <thead class="table-light">
+        <tr><th>Ngày</th><th>Loại</th><th>Danh mục</th><th class="text-end">Số tiền</th><th>Mô tả</th></tr>
+      </thead>
+      <tbody>
+        {% for t in recent_transactions %}
+        <tr>
+          <td><small>{{ t.transaction_date }}</small></td>
+          <td>
+            {% if t.type == 'revenue' %}
+            <span class="badge bg-success">Thu</span>
+            {% else %}
+            <span class="badge bg-danger">Chi</span>
+            {% endif %}
+          </td>
+          <td>{{ t.category }}</td>
+          <td class="text-end {% if t.type == 'revenue' %}text-success{% else %}text-danger{% endif %} fw-semibold">
+            {{ "{:,.0f}".format(t.amount) }}đ
+          </td>
+          <td><small class="text-muted">{{ t.description }}</small></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" class="text-center text-muted py-4">Chưa có giao dịch</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Purchase orders -->
+<div class="card border-0 shadow-sm mt-4">
+  <div class="card-header bg-white fw-bold">
+    <i class="fas fa-file-invoice me-2"></i>Đơn mua hàng gần đây
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+      <thead class="table-light">
+        <tr><th>Mã PO</th><th>Nhà cung cấp</th><th>Ngày</th><th class="text-end">Tổng tiền</th><th>Trạng thái</th></tr>
+      </thead>
+      <tbody>
+        {% for po in purchase_orders %}
+        <tr>
+          <td><strong>{{ po.po_code }}</strong></td>
+          <td>{{ po.supplier.name if po.supplier else '–' }}</td>
+          <td><small>{{ po.order_date }}</small></td>
+          <td class="text-end">{{ "{:,.0f}".format(po.total_amount) }}đ</td>
+          <td>
+            {% if po.status == 'pending' %}<span class="badge bg-warning text-dark">Chờ</span>
+            {% elif po.status == 'received' %}<span class="badge bg-success">Đã nhận</span>
+            {% else %}<span class="badge bg-secondary">{{ po.status }}</span>{% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" class="text-center text-muted py-4">Chưa có đơn mua hàng</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

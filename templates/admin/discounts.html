@@ -1,0 +1,223 @@
+{% extends "admin/base.html" %}
+{% block title %}Đề xuất giảm giá{% endblock %}
+{% block page_title %}Đề xuất chương trình giảm giá{% endblock %}
+
+{% block content %}
+
+{% if msg == 'proposed' %}
+<div class="alert alert-success alert-dismissible fade show py-2"><i class="fas fa-check-circle me-2"></i>Đề xuất đã được gửi, đang chờ TPKD duyệt. <button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+{% elif msg == 'no_products' %}
+<div class="alert alert-warning alert-dismissible fade show py-2"><i class="fas fa-exclamation-circle me-2"></i>Vui lòng chọn ít nhất một mặt hàng. <button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+{% endif %}
+
+{% if can(user.role, 'discount_approve') %}
+<div class="alert alert-info py-2 d-flex align-items-center justify-content-between">
+  <span><i class="fas fa-bell me-2"></i>Có <strong>{{ pending_count }}</strong> đề xuất đang chờ duyệt.</span>
+  <a href="/admin/discounts/review" class="btn btn-sm btn-primary">Vào trang duyệt <i class="fas fa-arrow-right ms-1"></i></a>
+</div>
+{% endif %}
+
+<div class="row g-4">
+
+  <!-- ═══ CỘT TRÁI: Form tạo đề xuất ═══ -->
+  <div class="col-lg-5">
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white fw-bold">
+        <i class="fas fa-tags me-2 text-danger"></i>Tạo đề xuất giảm giá mới
+      </div>
+      <div class="card-body">
+        <form id="propForm" action="/admin/discounts/propose" method="post">
+
+          <!-- Bước 1: Lọc theo kích thước -->
+          <div class="mb-3">
+            <label class="form-label fw-semibold">1. Danh mục (kích thước sản phẩm)</label>
+            <select class="form-select" id="sizeSelect" onchange="loadProducts(this.value)">
+              <option value="">-- Chọn kích thước --</option>
+              {% for s in sizes %}
+              <option value="{{ s }}">{{ s }}</option>
+              {% endfor %}
+              <option value="__all__">Tất cả kích thước</option>
+            </select>
+          </div>
+
+          <!-- Bước 2: Chọn mặt hàng -->
+          <div class="mb-3">
+            <label class="form-label fw-semibold">2. Chọn mặt hàng áp dụng</label>
+            <div id="productListWrap" class="border rounded p-2" style="max-height:240px;overflow-y:auto;background:#f8fafc;">
+              <div class="text-muted text-center py-3" style="font-size:.84rem;" id="productPlaceholder">
+                <i class="fas fa-arrow-up me-1"></i>Chọn kích thước để xem sản phẩm
+              </div>
+            </div>
+            <div class="mt-1 d-flex gap-2">
+              <button type="button" class="btn btn-sm btn-outline-secondary" onclick="selectAll(true)">Chọn tất cả</button>
+              <button type="button" class="btn btn-sm btn-outline-secondary" onclick="selectAll(false)">Bỏ chọn</button>
+              <span class="text-muted ms-auto" id="selectedCount" style="font-size:.8rem;line-height:2;">0 mặt hàng đã chọn</span>
+            </div>
+          </div>
+
+          <!-- Bước 3: Thông số chương trình -->
+          <div class="row g-2 mb-3">
+            <div class="col-12">
+              <label class="form-label fw-semibold">3. Mức giảm giá (%)</label>
+              <div class="input-group">
+                <input type="number" name="discount_pct" class="form-control" min="1" max="99" step="1"
+                       required placeholder="VD: 15">
+                <span class="input-group-text">%</span>
+              </div>
+            </div>
+            <div class="col-6">
+              <label class="form-label fw-semibold">Từ ngày <span class="text-danger">*</span></label>
+              <input type="date" name="from_date" class="form-control" required value="{{ today }}">
+            </div>
+            <div class="col-6">
+              <label class="form-label fw-semibold">Đến ngày <span class="text-danger">*</span></label>
+              <input type="date" name="to_date" class="form-control" required>
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Lý do / Ghi chú</label>
+            <textarea name="reason" class="form-control" rows="3"
+                      placeholder="Mô tả lý do đề xuất chương trình giảm giá..."></textarea>
+          </div>
+
+          <button type="submit" class="btn btn-danger w-100" onclick="return validateForm()">
+            <i class="fas fa-paper-plane me-2"></i>Gửi đề xuất duyệt
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ CỘT PHẢI: Lịch sử đề xuất ═══ -->
+  <div class="col-lg-7">
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white fw-bold d-flex justify-content-between align-items-center">
+        <span><i class="fas fa-history me-2 text-muted"></i>Lịch sử đề xuất</span>
+        <span class="badge bg-secondary">{{ proposals | length }} đề xuất</span>
+      </div>
+
+      {% if proposals %}
+      <div class="table-responsive">
+        <table class="table table-hover table-sm mb-0 align-middle">
+          <thead class="table-light">
+            <tr>
+              <th class="ps-3">Người tạo</th>
+              <th class="text-center">Giảm</th>
+              <th>Thời gian</th>
+              <th>Sản phẩm</th>
+              <th class="text-center">Trạng thái</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for p in proposals %}
+            <tr>
+              <td class="ps-3">
+                <div style="font-size:.83rem;">{{ p.creator.full_name if p.creator else '—' }}</div>
+                <div class="text-muted" style="font-size:.72rem;">{{ p.created_at.strftime('%d/%m/%Y %H:%M') }}</div>
+              </td>
+              <td class="text-center">
+                <span class="badge bg-danger fs-6">-{{ p.discount_pct | int }}%</span>
+              </td>
+              <td style="font-size:.78rem;">
+                {{ p.from_date.strftime('%d/%m/%Y') }}<br>
+                <span class="text-muted">→ {{ p.to_date.strftime('%d/%m/%Y') }}</span>
+              </td>
+              <td>
+                <span class="badge bg-light text-dark border">{{ p.items | length }} SP</span>
+                {% if p.items %}
+                <div class="text-muted mt-1" style="font-size:.7rem;line-height:1.4;">
+                  {% for item in p.items[:3] %}{{ item.product.name | truncate(25) }}<br>{% endfor %}
+                  {% if p.items | length > 3 %}<em>+{{ p.items | length - 3 }} khác</em>{% endif %}
+                </div>
+                {% endif %}
+              </td>
+              <td class="text-center">
+                {% if p.status == 'pending' %}
+                <span class="badge bg-warning text-dark">Chờ duyệt</span>
+                {% elif p.status == 'approved' %}
+                <span class="badge bg-success">Đã duyệt</span>
+                <div class="text-muted" style="font-size:.68rem;">{{ p.reviewer.full_name if p.reviewer else '' }}</div>
+                {% else %}
+                <span class="badge bg-danger">Từ chối</span>
+                {% if p.reject_reason %}
+                <div class="text-danger" style="font-size:.7rem;">{{ p.reject_reason | truncate(30) }}</div>
+                {% endif %}
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="card-body text-center text-muted py-5">
+        <i class="fas fa-tags fa-2x d-block mb-2 opacity-25"></i>
+        Chưa có đề xuất nào. Tạo đề xuất đầu tiên ở bên trái.
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+</div>
+
+{% block extra_scripts %}
+<script>
+let productMap = {};
+
+function loadProducts(size) {
+  const wrap = document.getElementById('productListWrap');
+  const placeholder = document.getElementById('productPlaceholder');
+  if (!size) {
+    wrap.innerHTML = '<div class="text-muted text-center py-3" style="font-size:.84rem;"><i class="fas fa-arrow-up me-1"></i>Chọn kích thước để xem sản phẩm</div>';
+    updateCount();
+    return;
+  }
+  wrap.innerHTML = '<div class="text-center py-3"><div class="spinner-border spinner-border-sm text-danger"></div></div>';
+  const url = size === '__all__' ? '/api/products/by-size' : '/api/products/by-size?size=' + encodeURIComponent(size);
+  fetch(url)
+    .then(r => r.json())
+    .then(products => {
+      productMap = {};
+      if (products.length === 0) {
+        wrap.innerHTML = '<div class="text-muted text-center py-3" style="font-size:.84rem;">Không có sản phẩm nào.</div>';
+        return;
+      }
+      let html = '';
+      products.forEach(p => {
+        productMap[p.code] = p;
+        html += `<div class="form-check py-1 border-bottom" style="font-size:.83rem;">
+          <input class="form-check-input prod-cb" type="checkbox" name="product_ids" value="${p.code}" id="p${p.code}" onchange="updateCount()">
+          <label class="form-check-label d-flex justify-content-between w-100" for="p${p.code}">
+            <span><strong>${p.code}</strong> — ${p.name}</span>
+            <span class="text-danger fw-semibold ms-2">${p.price.toLocaleString('vi-VN')}đ</span>
+          </label>
+        </div>`;
+      });
+      wrap.innerHTML = html;
+      updateCount();
+    })
+    .catch(() => {
+      wrap.innerHTML = '<div class="text-danger text-center py-3">Lỗi tải dữ liệu.</div>';
+    });
+}
+
+function selectAll(checked) {
+  document.querySelectorAll('.prod-cb').forEach(cb => cb.checked = checked);
+  updateCount();
+}
+
+function updateCount() {
+  const n = document.querySelectorAll('.prod-cb:checked').length;
+  document.getElementById('selectedCount').textContent = n + ' mặt hàng đã chọn';
+}
+
+function validateForm() {
+  const checked = document.querySelectorAll('.prod-cb:checked').length;
+  if (checked === 0) { alert('Vui lòng chọn ít nhất một mặt hàng.'); return false; }
+  return true;
+}
+</script>
+{% endblock %}
+
+{% endblock %}

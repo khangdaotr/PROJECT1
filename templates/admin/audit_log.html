@@ -1,0 +1,63 @@
+{% extends "admin/base.html" %}
+{% block title %}Audit Log{% endblock %}
+{% block page_title %}Lịch sử thao tác hệ thống{% endblock %}
+{% block content %}
+<div class="card border-0 shadow-sm mb-3">
+  <div class="card-body py-2">
+    <form method="get" class="row g-2 align-items-end">
+      <div class="col-md-3">
+        <label class="form-label form-label-sm">Người dùng</label>
+        <input type="text" name="username" value="{{ username }}" class="form-control form-control-sm" placeholder="username...">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label form-label-sm">Hành động</label>
+        <input type="text" name="action" value="{{ action }}" class="form-control form-control-sm" placeholder="VD: CONFIRM_ORDER">
+      </div>
+      <div class="col-auto">
+        <button class="btn btn-danger btn-sm"><i class="fas fa-search me-1"></i>Lọc</button>
+      </div>
+      <div class="col-auto ms-auto text-muted small">Tổng: <strong>{{ total }}</strong> log</div>
+    </form>
+  </div>
+</div>
+<div class="card border-0 shadow-sm">
+  <div class="table-responsive">
+    <table class="table table-hover table-sm mb-0 align-middle" style="font-size:.82rem;">
+      <thead class="table-light">
+        <tr>
+          <th class="ps-3">Thời gian</th>
+          <th>Người dùng</th>
+          <th>Hành động</th>
+          <th>Bảng</th>
+          <th>Khoá</th>
+          <th>Chi tiết</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for log in logs %}
+        <tr>
+          <td class="ps-3 text-muted">{{ log.created_at.strftime('%d/%m %H:%M:%S') if log.created_at else '–' }}</td>
+          <td><code style="color:var(--cr);">{{ log.username or '–' }}</code></td>
+          <td><span class="badge" style="background:{% if 'DELETE' in log.action %}#dc2626{% elif 'APPROVE' in log.action %}#1F7A4D{% elif 'UPDATE' in log.action %}#C8920A{% else %}#1660A8{% endif %};font-size:.68rem;">{{ log.action }}</span></td>
+          <td class="text-muted">{{ log.table_name or '–' }}</td>
+          <td><code class="text-muted" style="font-size:.75rem;">{{ (log.record_key or '–')[:30] }}</code></td>
+          <td class="text-muted" style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ log.new_value or '–' }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="text-center text-muted py-5">
+          <i class="fas fa-clipboard-list fa-2x d-block mb-2 opacity-25"></i>Chưa có log nào
+        </td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% if pages > 1 %}
+<nav class="mt-3"><ul class="pagination pagination-sm justify-content-center">
+  {% for i in range(1, pages+1) %}
+  <li class="page-item {% if i==page %}active{% endif %}">
+    <a class="page-link" href="?page={{ i }}&username={{ username }}&action={{ action }}">{{ i }}</a>
+  </li>{% endfor %}
+</ul></nav>
+{% endif %}
+{% endblock %}

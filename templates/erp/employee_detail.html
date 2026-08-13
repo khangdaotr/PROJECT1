@@ -1,0 +1,447 @@
+{% extends "erp/base.html" %}
+{% block title %}{{ emp.full_name }}{% endblock %}
+{% block page_title %}Hồ sơ nhân viên{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+
+  <!-- Breadcrumb + alerts -->
+  <div class="d-flex align-items-center gap-3 mb-3 flex-wrap">
+    <a href="/erp/employees" class="btn btn-sm btn-outline-secondary">
+      <i class="fas fa-arrow-left me-1"></i>Danh sách nhân viên
+    </a>
+    {% if emp.status == 'active' %}
+    <span class="badge bg-success-subtle text-success border border-success-subtle px-3 py-2">
+      <i class="fas fa-circle me-1" style="font-size:.5rem;"></i>Đang làm việc
+    </span>
+    {% else %}
+    <span class="badge bg-danger-subtle text-danger border border-danger-subtle px-3 py-2">
+      <i class="fas fa-ban me-1"></i>Đã nghỉ việc
+    </span>
+    {% endif %}
+  </div>
+
+  {% set _terminated = request.query_params.get('terminated') %}
+  {% set _reinstated = request.query_params.get('reinstated') %}
+  {% if _terminated %}
+  <div class="alert alert-warning alert-dismissible fade show mb-3">
+    <i class="fas fa-user-slash me-2"></i>Đã sa thải nhân viên <strong>{{ emp.full_name }}</strong>. Tài khoản hệ thống đã bị vô hiệu hóa.
+    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+  </div>
+  {% endif %}
+  {% if _reinstated %}
+  <div class="alert alert-success alert-dismissible fade show mb-3">
+    <i class="fas fa-user-check me-2"></i>Đã khôi phục nhân viên <strong>{{ emp.full_name }}</strong>.
+    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+  </div>
+  {% endif %}
+  {% if msg == 'transfer_saved' %}
+  <div class="alert alert-success alert-dismissible fade show mb-3">
+    <i class="fas fa-exchange-alt me-2"></i>Đã chuyển phòng ban thành công.
+    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+  </div>
+  {% endif %}
+
+  <div class="row g-4">
+    <!-- LEFT: Profile card -->
+    <div class="col-md-4">
+      <div class="card border-0 shadow-sm text-center p-4 mb-4">
+        <div class="rounded-circle text-white d-flex align-items-center justify-content-center mx-auto mb-3
+             {% if emp.status == 'terminated' %}bg-secondary{% endif %}"
+             style="width:80px;height:80px;font-size:2rem;{% if emp.status == 'active' %}background:var(--erp-accent);{% endif %}">
+          {{ emp.full_name[0]|upper if emp.full_name else '?' }}
+        </div>
+        <h5 class="fw-bold mb-1">{{ emp.full_name }}</h5>
+        <p class="text-muted mb-2">{{ emp.position.name if emp.position else '—' }}</p>
+        <div class="mb-3">
+          {% if emp.status == 'active' %}
+          <span class="badge bg-success px-3 py-2"><i class="fas fa-circle me-1" style="font-size:.5rem;"></i>Đang làm việc</span>
+          {% else %}
+          <span class="badge bg-danger px-3 py-2"><i class="fas fa-ban me-1"></i>Đã nghỉ việc</span>
+          {% endif %}
+        </div>
+
+        {% if sys_user %}
+        <div class="p-2 rounded mb-3" style="background:#f8f9fa;font-size:.82rem;">
+          <div class="text-muted mb-1"><i class="fas fa-id-badge me-1"></i>Tài khoản hệ thống</div>
+          <code class="text-danger fw-bold">{{ sys_user.username }}</code>
+          <span class="badge ms-1 {% if sys_user.is_active %}bg-success{% else %}bg-secondary{% endif %}" style="font-size:.65rem;">
+            {{ 'Hoạt động' if sys_user.is_active else 'Vô hiệu' }}
+          </span>
+        </div>
+        {% endif %}
+
+        <!-- Nút sa thải / khôi phục — chỉ GD và admin -->
+        {% if can(user.role, 'hr_approve') or can(user.role, '*') %}
+        {% if emp.status == 'active' %}
+        <button class="btn btn-danger btn-sm w-100 mb-2" data-bs-toggle="modal" data-bs-target="#terminateModal">
+          <i class="fas fa-user-slash me-1"></i>Sa thải nhân viên
+        </button>
+        {% else %}
+        <form method="post" action="/erp/employees/{{ emp.code }}/reinstate" class="mb-2">
+          <button type="submit" class="btn btn-success btn-sm w-100"
+                  onclick="return confirm('Khôi phục nhân viên {{ emp.full_name }}?')">
+            <i class="fas fa-user-check me-1"></i>Khôi phục nhân viên
+          </button>
+        </form>
+        <a href="/erp/employees/{{ emp.code }}/settlement" class="btn btn-sm w-100"
+           style="background:var(--gd);border-color:var(--gd);color:#18120E;">
+          <i class="fas fa-file-invoice-dollar me-1"></i>Quyết toán nghỉ việc
+        </a>
+        {% endif %}
+        {% endif %}
+        {% if (can(user.role, 'hr') or can(user.role, '*')) and emp.status == 'active' %}
+        <button class="btn btn-outline-primary btn-sm w-100 mt-2" data-bs-toggle="modal" data-bs-target="#transferModal">
+          <i class="fas fa-exchange-alt me-1"></i>Chuyển phòng ban
+        </button>
+        {% endif %}
+      </div>
+
+      <!-- Thông tin cá nhân -->
+      <div class="card border-0 shadow-sm">
+        <div class="card-header bg-white fw-bold py-3 px-4">
+          <i class="fas fa-user me-2 text-primary"></i>Thông tin cá nhân
+        </div>
+        <div class="card-body px-4 py-3" style="font-size:.88rem;">
+          <div class="mb-2"><i class="fas fa-id-card me-2 text-muted" style="width:16px;"></i>{{ emp.code }}</div>
+          <div class="mb-2"><i class="fas fa-phone me-2 text-muted" style="width:16px;"></i>{{ emp.phone or '—' }}</div>
+          <div class="mb-2"><i class="fas fa-envelope me-2 text-muted" style="width:16px;"></i>{{ emp.email or '—' }}</div>
+          <div class="mb-2"><i class="fas fa-birthday-cake me-2 text-muted" style="width:16px;"></i>
+            {{ emp.date_of_birth.strftime('%d/%m/%Y') if emp.date_of_birth else '—' }}
+          </div>
+          <div class="mb-2"><i class="fas fa-venus-mars me-2 text-muted" style="width:16px;"></i>{{ emp.gender or '—' }}</div>
+          <div class="mb-2"><i class="fas fa-building me-2 text-muted" style="width:16px;"></i>
+            {{ emp.department.name if emp.department else '—' }}
+          </div>
+          <div><i class="fas fa-calendar me-2 text-muted" style="width:16px;"></i>
+            Vào làm: {{ emp.hire_date.strftime('%d/%m/%Y') if emp.hire_date else '—' }}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: Hợp đồng + Lương -->
+    <div class="col-md-8">
+      <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-white fw-bold py-3 px-4">
+          <i class="fas fa-file-contract me-2 text-primary"></i>Hợp đồng lao động
+        </div>
+        <div class="table-responsive">
+          <table class="table mb-0 align-middle">
+            <thead class="table-light">
+              <tr><th>Mã HĐ</th><th>Loại</th><th>Từ ngày</th><th>Đến ngày</th><th>Lương CB</th><th>Phụ cấp</th><th>TT</th></tr>
+            </thead>
+            <tbody>
+              {% for c in contracts %}
+              <tr>
+                <td><code>{{ c.contract_code }}</code></td>
+                <td>{{ c.contract_type }}</td>
+                <td>{{ c.start_date.strftime('%d/%m/%Y') if c.start_date else '—' }}</td>
+                <td>{{ c.end_date.strftime('%d/%m/%Y') if c.end_date else 'Không thời hạn' }}</td>
+                <td>{{ "{:,.0f}".format(c.basic_salary) }}đ</td>
+                <td>{{ "{:,.0f}".format(c.allowance) }}đ</td>
+                <td>
+                  {% if c.status == 'active' %}<span class="badge bg-success">Hiệu lực</span>
+                  {% else %}<span class="badge bg-secondary">Hết hạn</span>{% endif %}
+                </td>
+              </tr>
+              {% else %}
+              <tr><td colspan="7" class="text-center text-muted py-3">Chưa có hợp đồng</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Phụ lục + Gia hạn hợp đồng -->
+      {% if can(user.role,'hr') or can(user.role,'*') %}
+      <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header fw-bold d-flex justify-content-between align-items-center py-2 px-4">
+          <span><i class="fas fa-file-signature me-2" style="color:var(--cr);"></i>Phụ lục & Gia hạn hợp đồng</span>
+          <div class="d-flex gap-2">
+            <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#appendixModal">
+              <i class="fas fa-plus me-1"></i>Phụ lục
+            </button>
+            <button class="btn btn-sm btn-outline-warning" data-bs-toggle="modal" data-bs-target="#renewalModal">
+              <i class="fas fa-redo me-1"></i>Gia hạn
+            </button>
+          </div>
+        </div>
+        <div class="card-body p-0">
+          {% if appendices %}
+          <div class="px-4 py-2" style="font-size:.78rem;font-weight:600;color:var(--text-3);">PHỤ LỤC</div>
+          {% for a in appendices %}
+          <div class="border-bottom px-4 py-2 d-flex justify-content-between align-items-center" style="font-size:.83rem;">
+            <div>
+              <code style="color:var(--cr);">{{ a.appendix_code }}</code>
+              <span class="text-muted ms-2">{{ a.effective_date.strftime('%d/%m/%Y') if a.effective_date else '–' }}</span>
+              {% if a.new_salary %}<span class="ms-2 text-success fw-semibold">Lương mới: {{ "{:,.0f}".format(a.new_salary) }}đ</span>{% endif %}
+            </div>
+            <span class="text-muted" style="font-size:.75rem;">{{ a.content[:40] if a.content else '–' }}</span>
+          </div>
+          {% endfor %}
+          {% endif %}
+          {% if renewals %}
+          <div class="px-4 py-2" style="font-size:.78rem;font-weight:600;color:var(--text-3);">GIA HẠN</div>
+          {% for r in renewals %}
+          <div class="border-bottom px-4 py-2 d-flex justify-content-between" style="font-size:.83rem;">
+            <span>Gia hạn đến <strong>{{ r.new_end_date.strftime('%d/%m/%Y') if r.new_end_date else '–' }}</strong></span>
+            <span class="text-muted">{{ r.renewed_by or '–' }} · {{ r.renewed_at.strftime('%d/%m/%Y') if r.renewed_at else '' }}</span>
+          </div>
+          {% endfor %}
+          {% endif %}
+          {% if not appendices and not renewals %}
+          <div class="text-center text-muted py-3 small">Chưa có phụ lục hay gia hạn nào</div>
+          {% endif %}
+        </div>
+      </div>
+      {% endif %}
+
+      {% if transfers %}
+      <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header fw-bold py-2 px-4" style="font-size:.88rem;">
+          <i class="fas fa-exchange-alt me-2" style="color:var(--cr);"></i>Lịch sử chuyển phòng ban
+        </div>
+        <div class="table-responsive">
+          <table class="table table-sm mb-0 align-middle" style="font-size:.83rem;">
+            <thead class="table-light">
+              <tr><th>Ngày HL</th><th>Từ phòng</th><th>Đến phòng</th><th>Từ chức danh</th><th>Đến chức danh</th><th>Duyệt bởi</th></tr>
+            </thead>
+            <tbody>
+              {% for t in transfers %}
+              <tr>
+                <td>{{ t.effective_date.strftime('%d/%m/%Y') if t.effective_date else '—' }}</td>
+                <td>{{ t.from_department_code or '—' }}</td>
+                <td><strong>{{ t.to_department_code or '—' }}</strong></td>
+                <td>{{ t.from_position_code or '—' }}</td>
+                <td><strong>{{ t.to_position_code or '—' }}</strong></td>
+                <td class="text-muted">{{ t.approved_by or '—' }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+      {% endif %}
+
+      <div class="card border-0 shadow-sm">
+        <div class="card-header bg-white d-flex justify-content-between align-items-center py-3 px-4">
+          <span class="fw-bold"><i class="fas fa-money-check-alt me-2 text-primary"></i>Bảng lương gần đây</span>
+          <a href="/erp/payroll" class="btn btn-sm btn-outline-primary">Xem tất cả</a>
+        </div>
+        <div class="table-responsive">
+          <table class="table mb-0 align-middle">
+            <thead class="table-light">
+              <tr><th>Kỳ lương</th><th>Gross</th><th>Trừ BHXH</th><th>Thuế TNCN</th><th>Net</th></tr>
+            </thead>
+            <tbody>
+              {% for s in slips %}
+              <tr>
+                <td>{{ s.batch.period_month }}/{{ s.batch.period_year }}</td>
+                <td>{{ "{:,.0f}".format(s.gross_salary) }}đ</td>
+                <td class="text-danger">{{ "{:,.0f}".format(s.bhxh_deduct + s.bhyt_deduct + s.bhtn_deduct) }}đ</td>
+                <td class="text-danger">{{ "{:,.0f}".format(s.income_tax) }}đ</td>
+                <td class="fw-bold text-success">{{ "{:,.0f}".format(s.net_salary) }}đ</td>
+              </tr>
+              {% else %}
+              <tr><td colspan="5" class="text-center text-muted py-3">Chưa có dữ liệu lương</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Phụ lục hợp đồng -->
+<div class="modal fade" id="appendixModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow">
+      <form action="/erp/employees/{{ emp.code }}/contract-appendix" method="post">
+        <div class="modal-header text-white" style="background:linear-gradient(135deg,#1C120C,var(--cr));">
+          <h6 class="modal-title mb-0 fw-bold"><i class="fas fa-file-signature me-2"></i>Thêm phụ lục hợp đồng</h6>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body px-4 py-3">
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Hợp đồng gốc <span class="text-danger">*</span></label>
+            <select name="contract_code" class="form-select" required>
+              {% for c in contracts %}
+              <option value="{{ c.contract_code }}">{{ c.contract_code }} — {{ c.contract_type }} ({{ c.status }})</option>
+              {% else %}<option value="">Chưa có hợp đồng</option>{% endfor %}
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Ngày hiệu lực <span class="text-danger">*</span></label>
+            <input type="date" name="effective_date" class="form-control" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Lương mới (nếu có)</label>
+            <div class="input-group">
+              <input type="number" name="new_salary" class="form-control" min="0" step="100000" placeholder="0 = không đổi">
+              <span class="input-group-text">đ</span>
+            </div>
+          </div>
+          <div class="mb-2">
+            <label class="form-label fw-semibold">Nội dung phụ lục</label>
+            <textarea name="content" class="form-control" rows="3" placeholder="Mô tả nội dung thay đổi..."></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Đóng</button>
+          <button type="submit" class="btn btn-danger btn-sm px-4 fw-semibold"><i class="fas fa-save me-1"></i>Lưu phụ lục</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Gia hạn hợp đồng -->
+<div class="modal fade" id="renewalModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered" style="max-width:420px;">
+    <div class="modal-content border-0 shadow">
+      <form action="/erp/employees/{{ emp.code }}/contract-renewal" method="post">
+        <div class="modal-header text-white" style="background:linear-gradient(135deg,#1C120C,#C8920A);">
+          <h6 class="modal-title mb-0 fw-bold"><i class="fas fa-redo me-2"></i>Gia hạn hợp đồng</h6>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body px-4 py-3">
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Hợp đồng <span class="text-danger">*</span></label>
+            <select name="contract_code" class="form-select" required>
+              {% for c in contracts %}
+              <option value="{{ c.contract_code }}">{{ c.contract_code }} — {{ c.contract_type }}</option>
+              {% else %}<option value="">Chưa có hợp đồng</option>{% endfor %}
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Gia hạn đến ngày <span class="text-danger">*</span></label>
+            <input type="date" name="new_end_date" class="form-control" required>
+          </div>
+          <div class="mb-2">
+            <label class="form-label fw-semibold">Ghi chú</label>
+            <textarea name="note" class="form-control form-control-sm" rows="2" placeholder="Lý do gia hạn..."></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Đóng</button>
+          <button type="submit" class="btn btn-sm px-4 fw-semibold" style="background:var(--gd);border-color:var(--gd);color:#18120E;"><i class="fas fa-save me-1"></i>Lưu gia hạn</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Modal xác nhận sa thải -->
+{% if can(user.role, 'hr_approve') or can(user.role, '*') %}
+<div class="modal fade" id="terminateModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered" style="max-width:440px;">
+    <div class="modal-content border-0 shadow">
+      <div class="modal-header border-0 text-white"
+           style="background:linear-gradient(135deg,#7f1d1d,#dc2626);border-radius:.5rem .5rem 0 0;">
+        <h6 class="modal-title mb-0"><i class="fas fa-user-slash me-2"></i>Xác nhận sa thải</h6>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <form method="post" action="/erp/employees/{{ emp.code }}/terminate">
+        <div class="modal-body px-4 py-3">
+          <div class="alert alert-danger py-2 px-3 mb-3" style="font-size:.87rem;">
+            <i class="fas fa-exclamation-triangle me-1"></i>
+            Thao tác này sẽ <strong>vô hiệu hóa tài khoản đăng nhập</strong> của nhân viên.
+          </div>
+          <div class="d-flex align-items-center gap-3 mb-3 p-3 rounded" style="background:#fef2f2;">
+            <div class="rounded-circle bg-danger d-flex align-items-center justify-content-center text-white fw-bold flex-shrink-0"
+                 style="width:46px;height:46px;font-size:1.2rem;">
+              {{ emp.full_name[0]|upper }}
+            </div>
+            <div>
+              <div class="fw-bold">{{ emp.full_name }}</div>
+              <div class="text-muted small">{{ emp.position.name if emp.position else '' }} — {{ emp.department.name if emp.department else '' }}</div>
+              {% if sys_user %}<code class="text-danger small">{{ sys_user.username }}</code>{% endif %}
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">Ngày nghỉ việc</label>
+            <input type="date" name="termination_date" class="form-control form-control-sm" id="terminationDateInput">
+          </div>
+          <div>
+            <label class="form-label fw-semibold small">Lý do sa thải <span class="text-muted fw-normal">(tuỳ chọn)</span></label>
+            <textarea name="reason" class="form-control" rows="2"
+                      placeholder="Vi phạm kỷ luật, cắt giảm nhân sự..."></textarea>
+          </div>
+        </div>
+        <div class="modal-footer bg-light border-0">
+          <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Hủy</button>
+          <button type="submit" class="btn btn-danger btn-sm px-4">
+            <i class="fas fa-user-slash me-1"></i>Xác nhận sa thải
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<!-- Modal Chuyển phòng ban -->
+{% if (can(user.role, 'hr') or can(user.role, '*')) and emp.status == 'active' %}
+<div class="modal fade" id="transferModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered" style="max-width:480px;">
+    <div class="modal-content border-0 shadow">
+      <form action="/erp/employees/{{ emp.code }}/transfer" method="post">
+        <div class="modal-header text-white" style="background:linear-gradient(135deg,#1C120C,var(--cr));">
+          <h6 class="modal-title mb-0 fw-bold"><i class="fas fa-exchange-alt me-2"></i>Chuyển phòng ban</h6>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body px-4 py-3">
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">Phòng ban hiện tại</label>
+            <input type="text" class="form-control form-control-sm"
+                   value="{{ emp.department.name if emp.department else emp.department_code or '—' }}" readonly>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">Phòng ban mới <span class="text-danger">*</span></label>
+            <select name="to_department_code" class="form-select form-select-sm" required>
+              <option value="">-- Chọn phòng ban --</option>
+              {% for d in departments %}
+              <option value="{{ d.code }}" {% if d.code == emp.department_code %}disabled{% endif %}>
+                {{ d.name }}
+              </option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">Chức danh hiện tại</label>
+            <input type="text" class="form-control form-control-sm"
+                   value="{{ emp.position.name if emp.position else emp.position_code or '—' }}" readonly>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">Chức danh mới <span class="text-danger">*</span></label>
+            <select name="to_position_code" class="form-select form-select-sm" required>
+              <option value="">-- Chọn chức danh --</option>
+              {% for p in positions %}
+              <option value="{{ p.code }}">{{ p.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">Ngày hiệu lực <span class="text-danger">*</span></label>
+            <input type="date" name="effective_date" class="form-control form-control-sm" required>
+          </div>
+          <div class="mb-2">
+            <label class="form-label fw-semibold small">Ghi chú</label>
+            <textarea name="note" class="form-control form-control-sm" rows="2" placeholder="Lý do chuyển phòng..."></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Đóng</button>
+          <button type="submit" class="btn btn-primary btn-sm px-4 fw-semibold">
+            <i class="fas fa-save me-1"></i>Lưu chuyển phòng
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+{% endblock %}

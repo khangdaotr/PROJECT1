@@ -1,0 +1,14 @@
+{
+  "host": "0.0.0.0",
+  "port": 8000,
+  "local_ip": "192.168.1.146",
+  "all_ips": [
+    "192.168.1.146"
+  ],
+  "hostname": "DESKTOP-RBV2HRG",
+  "local_url": "http://127.0.0.1:8000",
+  "lan_url": "http://192.168.1.146:8000",
+  "admin_url": "http://192.168.1.146:8000/admin/login",
+  "shop_url": "http://192.168.1.146:8000/",
+  "erp_url": "http://192.168.1.146:8000/erp/"
+}

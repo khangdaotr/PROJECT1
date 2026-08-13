@@ -1,0 +1,133 @@
+{% extends "admin/base.html" %}
+{% block title %}Chấm công{% endblock %}
+{% block page_title %}Chấm công & Nghỉ phép{% endblock %}
+
+{% block content %}
+<!-- Month filter -->
+<div class="card border-0 shadow-sm mb-4">
+  <div class="card-body">
+    <form method="get" class="row g-2 align-items-end">
+      <div class="col-md-2">
+        <label class="form-label form-label-sm">Tháng</label>
+        <select name="month" class="form-select form-select-sm">
+          {% for m in range(1, 13) %}
+          <option value="{{ m }}" {% if m == month %}selected{% endif %}>Tháng {{ m }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label form-label-sm">Năm</label>
+        <input type="number" name="year" value="{{ year }}" class="form-control form-control-sm" min="2020" max="2030">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label form-label-sm">Phòng ban</label>
+        <select name="dept_code" class="form-select form-select-sm">
+          <option value="">Tất cả</option>
+          {% for d in departments %}
+          <option value="{{ d.code }}" {% if d.code == dept_code %}selected{% endif %}>{{ d.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <button class="btn btn-danger btn-sm w-100"><i class="fas fa-filter me-1"></i>Xem</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="row g-4">
+  <!-- Attendance sheets -->
+  <div class="col-md-6">
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white fw-bold">
+        <i class="fas fa-calendar-check me-2"></i>Bảng chấm công {{ month }}/{{ year }}
+      </div>
+      <div class="card-body p-0">
+        {% if sheets %}
+        <div class="list-group list-group-flush">
+          {% for sheet in sheets %}
+          <div class="list-group-item d-flex justify-content-between align-items-center px-3">
+            <div>
+              <div class="fw-semibold">{{ sheet.department.name if sheet.department else 'Tất cả' }}</div>
+              <small class="text-muted">{{ sheet.records | length }} bản ghi</small>
+            </div>
+            <span class="badge {% if sheet.status == 'finalized' %}bg-success{% else %}bg-warning text-dark{% endif %}">
+              {{ 'Đã duyệt' if sheet.status == 'finalized' else 'Nháp' }}
+            </span>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <div class="text-center text-muted py-4">Chưa có bảng chấm công tháng {{ month }}/{{ year }}</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Leave requests -->
+  <div class="col-md-6">
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white fw-bold">
+        <i class="fas fa-umbrella-beach me-2"></i>Đơn xin nghỉ phép chờ duyệt
+      </div>
+      <div class="card-body p-0">
+        {% if leave_requests %}
+        <div class="list-group list-group-flush">
+          {% for req in leave_requests %}
+          <div class="list-group-item px-3">
+            <div class="d-flex justify-content-between align-items-start">
+              <div>
+                <div class="fw-semibold">{{ req.employee.full_name if req.employee else 'N/A' }}</div>
+                <small class="text-muted">{{ req.leave_type }} | {{ req.days }} ngày ({{ req.start_date }} – {{ req.end_date }})</small><br>
+                <small>{{ req.reason }}</small>
+              </div>
+              <form action="/admin/attendance/approve-leave/{{ req.request_code }}" method="post" class="d-flex gap-1">
+                <button name="action" value="approve" class="btn btn-xs btn-success" style="font-size:.75rem;padding:2px 8px;">
+                  <i class="fas fa-check"></i>
+                </button>
+                <button name="action" value="reject" class="btn btn-xs btn-danger" style="font-size:.75rem;padding:2px 8px;">
+                  <i class="fas fa-times"></i>
+                </button>
+              </form>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <div class="text-center text-muted py-4">Không có đơn nghỉ phép chờ duyệt</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Overtime requests -->
+<div class="card border-0 shadow-sm mt-4">
+  <div class="card-header bg-white fw-bold">
+    <i class="fas fa-clock me-2"></i>Đơn xin làm thêm giờ chờ duyệt
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+      <thead class="table-light">
+        <tr><th>Nhân viên</th><th>Ngày</th><th>Thời gian</th><th>Số giờ</th><th>Lý do</th><th>Thao tác</th></tr>
+      </thead>
+      <tbody>
+        {% for req in overtime_requests %}
+        <tr>
+          <td>{{ req.employee.full_name if req.employee else 'N/A' }}</td>
+          <td>{{ req.overtime_date }}</td>
+          <td>{{ req.start_time }} – {{ req.end_time }}</td>
+          <td>{{ req.hours }}h</td>
+          <td>{{ req.reason }}</td>
+          <td>
+            <span class="badge bg-warning text-dark">Chờ duyệt</span>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="text-center text-muted py-3">Không có đơn làm thêm giờ</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

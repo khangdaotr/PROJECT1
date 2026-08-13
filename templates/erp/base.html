@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}ERP{% endblock %} – Thắng Cường</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="/static/style.css?v=5">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%2318120E'/><text x='16' y='22' font-size='11' font-weight='800' text-anchor='middle' fill='%23C8920A' font-family='Arial'>ERP</text></svg>">
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+
+{% macro navlink(href, icon, label, perm=None) %}
+{% set _active = (href == request.url.path) or (href != '/erp/' and href in request.url.path) %}
+{% if perm is none or can(user.role, perm) %}
+<a href="{{ href }}" class="nav-link {% if _active %}active{% endif %}">
+  <i class="{{ icon }}"></i>{{ label }}
+</a>
+{% else %}
+<a class="nav-link nav-disabled" title="Không có quyền">
+  <i class="{{ icon }}"></i>{{ label }}
+  <i class="fas fa-lock ms-auto" style="font-size:.55rem;opacity:.35;"></i>
+</a>
+{% endif %}
+{% endmacro %}
+
+<!-- ── SIDEBAR ── -->
+<nav class="erp-sidebar">
+  <div class="brand">
+    <div class="sb-brand-row">
+      <div class="sb-logo" style="background:linear-gradient(135deg,#C8920A,#EDBA40);color:#18120E;">ERP</div>
+      <div>
+        <div class="sb-name">THẮNG CƯỜNG</div>
+        <div class="sb-sub">Nhà máy & Nội bộ</div>
+      </div>
+    </div>
+    <div class="sb-role">{{ ROLE_DISPLAY.get(user.role, user.role) }}</div>
+  </div>
+
+  <div class="nav-section">Tổng quan</div>
+  {{ navlink('/erp/', 'fas fa-th-large', 'Dashboard ERP') }}
+
+  {% if can(user.role, 'checkin') and user.role != 'admin' %}
+  <div class="nav-section">Điểm danh</div>
+  {% set _ci = '/erp/checkin' in request.url.path %}
+  <a href="/erp/checkin" class="nav-link {% if _ci %}active{% endif %}">
+    <i class="fas fa-fingerprint"></i>Chấm công hôm nay
+  </a>
+  {% if user.role != 'GD' %}
+  {% set _lr = '/erp/leave-request' in request.url.path %}
+  <a href="/erp/leave-request" class="nav-link {% if _lr %}active{% endif %}">
+    <i class="fas fa-calendar-minus"></i>Xin nghỉ phép
+  </a>
+  {% set _ot = '/erp/overtime-request' in request.url.path %}
+  <a href="/erp/overtime-request" class="nav-link {% if _ot %}active{% endif %}">
+    <i class="fas fa-clock"></i>Yêu cầu tăng ca
+  </a>
+  {% endif %}
+  {% endif %}
+
+  {% if can(user.role,'hr') or can(user.role,'attendance') or can(user.role,'hr_recruit') or can(user.role,'hr_tptc') %}
+  <div class="nav-section">Nhân sự</div>
+  {{ navlink('/erp/employees',  'fas fa-users',          'Nhân viên',  'hr') }}
+  {{ navlink('/erp/attendance', 'fas fa-calendar-check', 'Chấm công',  'attendance') }}
+  {% if user.role != 'GD' %}
+  {{ navlink('/erp/recruitment','fas fa-user-plus',      'Tuyển dụng', 'hr_recruit') }}
+  {% endif %}
+  {% if can(user.role,'hr_tptc') and not can(user.role,'hr_recruit') %}
+  {% set _pa = ('/erp/recruitment/pending-approval' in request.url.path) %}
+  <a href="/erp/recruitment/pending-approval" class="nav-link {% if _pa %}active{% endif %}">
+    <i class="fas fa-clipboard-check"></i>Hồ sơ chờ duyệt
+  </a>
+  {% endif %}
+  {% if can(user.role,'hr_tptc') or can(user.role,'hr') %}
+  {% set _ps = ('/erp/positions/salary' in request.url.path) %}
+  <a href="/erp/positions/salary" class="nav-link {% if _ps %}active{% endif %}">
+    <i class="fas fa-money-bill-wave"></i>Mức lương vị trí
+  </a>
+  {% endif %}
+  {{ navlink('/erp/kpi',        'fas fa-chart-bar',      'Đánh giá KPI','attendance') }}
+  {% endif %}
+
+  {# DISABLED - project management not needed for tiles company
+  {% if can(user.role,'hr') %}
+  <div class="nav-section">Dự án</div>
+  {{ navlink('/erp/projects', 'fas fa-project-diagram', 'Quản lý Dự án', 'hr') }}
+  {% endif %}
+  #}
+
+  {% if can(user.role,'payroll') or can(user.role,'salary_calc') %}
+  <div class="nav-section">Lương & Phúc lợi</div>
+  {{ navlink('/erp/payroll',        'fas fa-money-check-alt',  'Bảng lương',    'payroll') }}
+  {% endif %}
+
+  {% if can(user.role,'finance') or can(user.role,'warehouse') or can(user.role,'finance_manage') %}
+  <div class="nav-section">Tài chính & Kho</div>
+  {{ navlink('/erp/finance',      'fas fa-chart-line',          'Tổng quan TC',  'finance') }}
+  {{ navlink('/erp/transactions', 'fas fa-exchange-alt',        'Thu chi',       'finance_manage') }}
+  {{ navlink('/erp/transactions/expense-items', 'fas fa-tags', 'Danh mục chi phí', 'finance_manage') }}
+  {{ navlink('/erp/debt',         'fas fa-file-invoice-dollar', 'Công nợ',       'finance') }}
+  {{ navlink('/admin/inventory',   'fas fa-boxes',               'Tồn kho',       'inventory') }}
+  {{ navlink('/erp/warehouse',    'fas fa-truck-loading',       'Kho nhập hàng', 'warehouse') }}
+  {% endif %}
+
+  {% if can(user.role,'discounts') or can(user.role,'sales_stats') or can(user.role,'chatbot') %}
+  <div class="nav-section">Kinh doanh</div>
+  {% if can(user.role,'discounts') %}
+  {% set _dc = '/admin/discounts' in request.url.path %}
+  <a href="/admin/discounts" class="nav-link {% if _dc %}active{% endif %}">
+    <i class="fas fa-percent"></i>Mã giảm giá
+  </a>
+  {% endif %}
+  {% if can(user.role,'sales_stats') %}
+  {% set _ss = '/admin/sales-stats' in request.url.path %}
+  <a href="/admin/sales-stats" class="nav-link {% if _ss %}active{% endif %}">
+    <i class="fas fa-chart-bar"></i>Thống kê doanh số
+  </a>
+  {% endif %}
+  {% if can(user.role,'chatbot') %}
+  {% set _cb = '/erp/chatbot' in request.url.path %}
+  <a href="/erp/chatbot" class="nav-link {% if _cb %}active{% endif %}">
+    <i class="fas fa-robot"></i>Thiết kế Chatbot
+  </a>
+  {% endif %}
+  {% endif %}
+
+  <div class="nav-section mt-auto">Điều hướng</div>
+  {% if can(user.role,'orders') or can(user.role,'*') %}
+  <a href="/admin/" class="nav-link"><i class="fas fa-shopping-bag"></i>Bán hàng (Admin)</a>
+  {% endif %}
+  <a href="/" class="nav-link" target="_blank"><i class="fas fa-store"></i>Cửa hàng online</a>
+  <a href="/admin/logout" class="nav-link"><i class="fas fa-right-from-bracket"></i>Đăng xuất</a>
+</nav>
+
+<!-- ── CONTENT ── -->
+<div class="erp-content">
+  <div class="erp-topbar">
+    <h6 class="mb-0">{% block page_title %}Dashboard{% endblock %}</h6>
+    <div class="d-flex align-items-center gap-3">
+      <div class="topbar-clock" style="background:var(--gd-pale);color:var(--gd);border:1px solid rgba(200,146,10,.22);">
+        <i class="fas fa-clock" style="font-size:.72rem;"></i>
+        <span id="erp-realtime-clock">--:--:--</span>
+      </div>
+      <div class="topbar-user">
+        <div class="topbar-avatar" style="background:linear-gradient(135deg,var(--gd),var(--gd-light));color:#18120E;">
+          {{ (user.full_name or user.username)[0]|upper }}
+        </div>
+        <div class="topbar-info">
+          <div class="topbar-name">{{ user.full_name or user.username }}</div>
+          <div class="topbar-id">{{ user.username }}</div>
+        </div>
+      </div>
+      <span class="badge" style="background:var(--gd);font-size:.7rem;padding:4px 10px;border-radius:20px;color:#18120E;font-weight:700;">
+        {{ ROLE_DISPLAY.get(user.role, user.role) }}
+      </span>
+      <button class="btn btn-sm btn-outline-secondary" style="padding:5px 9px;border-radius:8px;"
+              data-bs-toggle="modal" data-bs-target="#changePwModal" title="Đổi mật khẩu">
+        <i class="fas fa-key" style="font-size:.72rem;"></i>
+      </button>
+    </div>
+  </div>
+
+  <div class="erp-page">
+    {% block content %}{% endblock %}
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+{% block extra_scripts %}{% endblock %}
+
+<!-- Modal đổi mật khẩu -->
+<div class="modal fade" id="changePwModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered" style="max-width:420px;">
+    <div class="modal-content">
+      <div class="modal-header text-white" style="background:linear-gradient(135deg,#18120E,var(--gd-dark,#A07408));">
+        <h6 class="modal-title mb-0 fw-bold" style="color:#fff;"><i class="fas fa-key me-2"></i>Đổi mật khẩu</h6>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <form action="/admin/change-password" method="post">
+        <div class="modal-body px-4 py-3">
+          {% if request.query_params.get('pw_ok') %}
+          <div class="alert alert-success py-2 small"><i class="fas fa-check-circle me-1"></i>Đổi thành công!</div>
+          {% endif %}
+          {% if request.query_params.get('pw_error') == 'wrong' %}
+          <div class="alert alert-danger py-2 small"><i class="fas fa-times-circle me-1"></i>Mật khẩu không đúng.</div>
+          {% endif %}
+          <div class="mb-3">
+            <label class="form-label">Mật khẩu hiện tại <span class="text-danger">*</span></label>
+            <input type="password" name="current_password" class="form-control" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Mật khẩu mới <span class="text-danger">*</span></label>
+            <input type="text" name="new_password" id="erpNewPw" class="form-control" minlength="6" required placeholder="Tối thiểu 6 ký tự">
+          </div>
+          <div class="form-check form-switch mb-0">
+            <input class="form-check-input" type="checkbox" id="erpHidePw"
+                   onchange="document.getElementById('erpNewPw').type=this.checked?'password':'text'">
+            <label class="form-check-label small" style="color:var(--text-3);" for="erpHidePw">Ẩn mật khẩu</label>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Huỷ</button>
+          <button type="submit" class="btn btn-sm px-4" style="background:var(--gd);border-color:var(--gd);color:#18120E;font-weight:700;">
+            <i class="fas fa-save me-1"></i>Lưu
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const p=new URLSearchParams(window.location.search);
+  if(p.get('pw_ok')||p.get('pw_error'))
+    new bootstrap.Modal(document.getElementById('changePwModal')).show();
+})();
+(function(){
+  const el=document.getElementById('erp-realtime-clock');
+  if(!el)return;
+  const t=()=>{const n=new Date();el.textContent=String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0')+':'+String(n.getSeconds()).padStart(2,'0');};
+  t();setInterval(t,1000);
+})();
+</script>
+</body>
+</html>

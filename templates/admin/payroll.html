@@ -1,0 +1,127 @@
+{% extends "admin/base.html" %}
+{% block title %}Lương{% endblock %}
+{% block page_title %}Bảng lương{% endblock %}
+
+{% block content %}
+<!-- Period select -->
+<div class="card border-0 shadow-sm mb-4">
+  <div class="card-body">
+    <form method="get" class="row g-2 align-items-end">
+      <div class="col-md-2">
+        <label class="form-label form-label-sm">Tháng</label>
+        <select name="month" class="form-select form-select-sm">
+          {% for m in range(1, 13) %}
+          <option value="{{ m }}" {% if m == month %}selected{% endif %}>Tháng {{ m }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label form-label-sm">Năm</label>
+        <input type="number" name="year" value="{{ year }}" class="form-control form-control-sm">
+      </div>
+      <div class="col-md-2">
+        <button class="btn btn-danger btn-sm w-100"><i class="fas fa-search me-1"></i>Xem</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% if batch %}
+<div class="alert alert-info d-flex justify-content-between align-items-center">
+  <div>
+    <i class="fas fa-info-circle me-2"></i>
+    Bảng lương <strong>{{ month }}/{{ year }}</strong> –
+    Tổng {{ slips | length }} nhân viên –
+    Trạng thái: <strong>{{ 'Đã duyệt' if batch.status == 'approved' else 'Nháp' }}</strong>
+  </div>
+  {% if batch.status == 'draft' %}
+  <form action="/admin/payroll/generate" method="post" class="d-inline">
+    <input type="hidden" name="month" value="{{ month }}">
+    <input type="hidden" name="year" value="{{ year }}">
+    <button class="btn btn-warning btn-sm">
+      <i class="fas fa-sync me-2"></i>Tạo lại bảng lương
+    </button>
+  </form>
+  {% endif %}
+</div>
+{% else %}
+<div class="text-center py-4">
+  <p class="text-muted">Chưa có bảng lương tháng {{ month }}/{{ year }}</p>
+  <form action="/admin/payroll/generate" method="post">
+    <input type="hidden" name="month" value="{{ month }}">
+    <input type="hidden" name="year" value="{{ year }}">
+    <button class="btn btn-success btn-lg">
+      <i class="fas fa-calculator me-2"></i>Tính lương tháng {{ month }}/{{ year }}
+    </button>
+  </form>
+</div>
+{% endif %}
+
+{% if slips %}
+<div class="card border-0 shadow-sm mt-4">
+  <div class="card-header bg-white d-flex justify-content-between align-items-center">
+    <span class="fw-bold">Chi tiết bảng lương {{ month }}/{{ year }}</span>
+    <div>
+      <span class="text-muted small me-3">
+        Tổng thực lĩnh: <strong class="text-success">
+          {{ "{:,.0f}".format(slips | sum(attribute='net_salary') | float) }}đ
+        </strong>
+      </span>
+    </div>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover mb-0" style="font-size:.9rem;">
+      <thead class="table-light">
+        <tr>
+          <th>Nhân viên</th>
+          <th class="text-end">Lương CB</th>
+          <th class="text-end">Phụ cấp</th>
+          <th class="text-end">Gross</th>
+          <th class="text-end">BHXH/YT/TN</th>
+          <th class="text-end">Thu nhập chịu thuế</th>
+          <th class="text-end">Thuế TNCN</th>
+          <th class="text-end fw-bold">Thực lĩnh</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in slips %}
+        <tr>
+          <td>
+            <strong>{{ s.employee.code }}</strong><br>
+            <small>{{ s.employee.full_name }}</small>
+          </td>
+          <td class="text-end">{{ "{:,.0f}".format(s.basic_salary) }}</td>
+          <td class="text-end">{{ "{:,.0f}".format(s.allowance) }}</td>
+          <td class="text-end">{{ "{:,.0f}".format(s.gross_salary) }}</td>
+          <td class="text-end text-danger">
+            {{ "{:,.0f}".format(s.bhxh_deduct + s.bhyt_deduct + s.bhtn_deduct) }}
+          </td>
+          <td class="text-end">{{ "{:,.0f}".format(s.taxable_income) }}</td>
+          <td class="text-end text-danger">{{ "{:,.0f}".format(s.income_tax) }}</td>
+          <td class="text-end fw-bold text-success">{{ "{:,.0f}".format(s.net_salary) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+      <tfoot class="table-light">
+        <tr>
+          <th>Tổng cộng</th>
+          <th class="text-end">{{ "{:,.0f}".format(slips | sum(attribute='basic_salary') | float) }}</th>
+          <th class="text-end">{{ "{:,.0f}".format(slips | sum(attribute='allowance') | float) }}</th>
+          <th class="text-end">{{ "{:,.0f}".format(slips | sum(attribute='gross_salary') | float) }}</th>
+          <th class="text-end text-danger">–</th>
+          <th></th>
+          <th class="text-end text-danger">{{ "{:,.0f}".format(slips | sum(attribute='income_tax') | float) }}</th>
+          <th class="text-end text-success">{{ "{:,.0f}".format(slips | sum(attribute='net_salary') | float) }}</th>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+</div>
+
+<div class="alert alert-light border mt-3" style="font-size:.85rem;">
+  <strong>Ghi chú:</strong> Thuế TNCN tính theo biểu lũy tiến 5 bậc (Luật 109/2025/QH15 áp dụng từ 2026):
+  5% – 10% – 15% – 20% – 25%. Giảm trừ bản thân: 11,000,000đ/tháng. Giảm trừ người phụ thuộc: 4,400,000đ/người.
+  BHXH 8% + BHYT 1.5% + BHTN 1% = 10.5% tổng gross.
+</div>
+{% endif %}
+{% endblock %}

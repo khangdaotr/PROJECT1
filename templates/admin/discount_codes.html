@@ -1,0 +1,139 @@
+{% extends "admin/base.html" %}
+{% block title %}Mã giảm giá{% endblock %}
+{% block page_title %}Quản lý mã giảm giá{% endblock %}
+
+{% block content %}
+{% if msg == 'added' %}<div class="alert alert-success alert-dismissible fade show py-2"><i class="fas fa-check-circle me-2"></i>Đã thêm mã giảm giá. <button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>{% endif %}
+{% if msg == 'duplicate' %}<div class="alert alert-warning alert-dismissible fade show py-2"><i class="fas fa-exclamation-triangle me-2"></i>Mã giảm giá đã tồn tại. <button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>{% endif %}
+{% if msg == 'toggled' %}<div class="alert alert-success alert-dismissible fade show py-2"><i class="fas fa-check-circle me-2"></i>Đã thay đổi trạng thái mã. <button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>{% endif %}
+
+<div class="row g-4">
+  <!-- Form thêm mã mới -->
+  <div class="col-md-5">
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white fw-bold"><i class="fas fa-plus-circle me-2 text-danger"></i>Thêm mã giảm giá mới</div>
+      <div class="card-body">
+        <form action="/admin/discount-codes/add" method="post">
+          <div class="mb-2">
+            <label class="form-label small fw-bold">Mã code <span class="text-danger">*</span></label>
+            <input type="text" name="code" class="form-control form-control-sm text-uppercase" placeholder="VD: SUMMER20" required>
+          </div>
+          <div class="mb-2">
+            <label class="form-label small fw-bold">Tên hiển thị <span class="text-danger">*</span></label>
+            <input type="text" name="name" class="form-control form-control-sm" placeholder="VD: Khuyến mãi hè 20%" required>
+          </div>
+          <div class="row g-2 mb-2">
+            <div class="col-6">
+              <label class="form-label small fw-bold">Loại giảm</label>
+              <select name="discount_type" class="form-select form-select-sm">
+                <option value="percent">Phần trăm (%)</option>
+                <option value="fixed">Số tiền cố định (đ)</option>
+              </select>
+            </div>
+            <div class="col-6">
+              <label class="form-label small fw-bold">Giá trị <span class="text-danger">*</span></label>
+              <input type="number" name="value" class="form-control form-control-sm" min="0" step="any" required>
+            </div>
+          </div>
+          <div class="mb-2">
+            <label class="form-label small fw-bold">Đơn tối thiểu (đ)</label>
+            <input type="number" name="min_order_value" class="form-control form-control-sm" value="0" min="0">
+          </div>
+          <div class="row g-2 mb-2">
+            <div class="col-6">
+              <label class="form-label small fw-bold">Từ ngày</label>
+              <input type="date" name="from_date" class="form-control form-control-sm">
+            </div>
+            <div class="col-6">
+              <label class="form-label small fw-bold">Đến ngày</label>
+              <input type="date" name="to_date" class="form-control form-control-sm">
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-bold">Số lần dùng tối đa</label>
+            <input type="number" name="max_uses" class="form-control form-control-sm" min="1" placeholder="Để trống = không giới hạn">
+          </div>
+          <button type="submit" class="btn btn-danger btn-sm w-100">
+            <i class="fas fa-plus me-1"></i>Tạo mã giảm giá
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Danh sách mã -->
+  <div class="col-md-7">
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white fw-bold d-flex justify-content-between align-items-center">
+        <span><i class="fas fa-tags me-2 text-danger"></i>Danh sách mã giảm giá</span>
+        <span class="badge bg-secondary">{{ codes | length }} mã</span>
+      </div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-sm table-hover mb-0" style="font-size:.82rem;">
+            <thead class="table-light">
+              <tr>
+                <th>Mã</th>
+                <th>Tên</th>
+                <th>Giảm</th>
+                <th>Hiệu lực</th>
+                <th class="text-center">Dùng</th>
+                <th class="text-center">Trạng thái</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+            {% for c in codes %}
+            <tr class="{% if not c.is_active %}table-secondary{% endif %}">
+              <td><code class="fw-bold">{{ c.code }}</code></td>
+              <td>{{ c.name }}</td>
+              <td>
+                {% if c.discount_type == 'percent' %}
+                  <span class="badge bg-danger">{{ c.value | int }}%</span>
+                {% else %}
+                  <span class="badge bg-warning text-dark">{{ c.value | vnd }}</span>
+                {% endif %}
+                {% if c.min_order_value and c.min_order_value > 0 %}
+                <br><small class="text-muted">min {{ c.min_order_value | vnd }}</small>
+                {% endif %}
+              </td>
+              <td style="font-size:.75rem;">
+                {% if c.from_date %}{{ c.from_date.strftime('%d/%m/%y') }}{% else %}—{% endif %}
+                →
+                {% if c.to_date %}{{ c.to_date.strftime('%d/%m/%y') }}{% else %}∞{% endif %}
+                {% if c.to_date and c.to_date < today %}
+                <br><span class="badge bg-secondary" style="font-size:.65rem;">Hết hạn</span>
+                {% endif %}
+              </td>
+              <td class="text-center">
+                {{ c.used_count }}{% if c.max_uses %}/{{ c.max_uses }}{% endif %}
+              </td>
+              <td class="text-center">
+                {% if c.is_active %}
+                <span class="badge bg-success">Hoạt động</span>
+                {% else %}
+                <span class="badge bg-secondary">Tắt</span>
+                {% endif %}
+              </td>
+              <td>
+                <form action="/admin/discount-codes/{{ c.code }}/toggle" method="post" style="display:inline;">
+                  <button type="submit" class="btn btn-sm {% if c.is_active %}btn-outline-secondary{% else %}btn-outline-success{% endif %}"
+                          style="padding:2px 8px;font-size:.72rem;"
+                          title="{% if c.is_active %}Tắt mã{% else %}Bật mã{% endif %}">
+                    {% if c.is_active %}<i class="fas fa-toggle-on"></i> Tắt
+                    {% else %}<i class="fas fa-toggle-off"></i> Bật{% endif %}
+                  </button>
+                </form>
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="7" class="text-center text-muted py-4">Chưa có mã giảm giá nào.</td></tr>
+            {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

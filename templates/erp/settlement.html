@@ -1,0 +1,259 @@
+{% extends "erp/base.html" %}
+{% block title %}Quyết toán – {{ emp.full_name }}{% endblock %}
+{% block page_title %}Quyết toán nghỉ việc{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+
+  <div class="d-flex align-items-center gap-3 mb-3 flex-wrap">
+    <a href="/erp/employees/{{ emp.code }}" class="btn btn-sm btn-outline-secondary">
+      <i class="fas fa-arrow-left me-1"></i>Hồ sơ nhân viên
+    </a>
+    <span class="badge bg-danger-subtle text-danger border border-danger-subtle px-3 py-2">
+      <i class="fas fa-ban me-1"></i>Đã nghỉ việc
+    </span>
+  </div>
+
+  {% if msg == 'saved' %}
+  <div class="alert alert-success alert-dismissible fade show mb-3">
+    <i class="fas fa-check-circle me-2"></i>Đã lưu quyết toán thành công.
+    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+  </div>
+  {% endif %}
+  {% if msg == 'handover_saved' %}
+  <div class="alert alert-info alert-dismissible fade show mb-3">
+    <i class="fas fa-box me-2"></i>Đã lưu tài sản bàn giao.
+    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+  </div>
+  {% endif %}
+
+  <div class="row g-4">
+    <!-- Thông tin nghỉ việc -->
+    <div class="col-md-4">
+      <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header fw-bold py-3 px-4" style="background:linear-gradient(135deg,#7f1d1d,#dc2626);color:#fff;">
+          <i class="fas fa-user-slash me-2"></i>Thông tin nghỉ việc
+        </div>
+        <div class="card-body px-4 py-3" style="font-size:.88rem;">
+          <div class="mb-2 d-flex gap-2">
+            <span class="text-muted" style="width:110px;">Nhân viên</span>
+            <strong>{{ emp.full_name }}</strong>
+          </div>
+          <div class="mb-2 d-flex gap-2">
+            <span class="text-muted" style="width:110px;">Mã NV</span>
+            <code style="color:var(--cr);">{{ emp.code }}</code>
+          </div>
+          {% if termination %}
+          <div class="mb-2 d-flex gap-2">
+            <span class="text-muted" style="width:110px;">Mã QĐ</span>
+            <code>{{ termination.record_code }}</code>
+          </div>
+          <div class="mb-2 d-flex gap-2">
+            <span class="text-muted" style="width:110px;">Ngày nghỉ</span>
+            <span>{{ termination.termination_date.strftime('%d/%m/%Y') if termination.termination_date else '—' }}</span>
+          </div>
+          {% if termination.reason %}
+          <div class="mb-2 d-flex gap-2">
+            <span class="text-muted" style="width:110px;">Lý do</span>
+            <span class="fst-italic">{{ termination.reason }}</span>
+          </div>
+          {% endif %}
+          {% else %}
+          <div class="alert alert-warning py-2 px-3 small mb-0">Chưa có quyết định nghỉ việc</div>
+          {% endif %}
+        </div>
+      </div>
+
+      {% if settlement %}
+      <div class="card border-0 shadow-sm">
+        <div class="card-header fw-bold py-2 px-4" style="font-size:.85rem;background:var(--gd);color:#18120E;">
+          <i class="fas fa-check-circle me-2"></i>Đã quyết toán
+        </div>
+        <div class="card-body px-4 py-3" style="font-size:.88rem;">
+          <div class="mb-1 d-flex justify-content-between">
+            <span class="text-muted">Lương chưa trả</span>
+            <span class="fw-semibold">{{ "{:,.0f}".format(settlement.unpaid_salary) }}đ</span>
+          </div>
+          <div class="mb-1 d-flex justify-content-between">
+            <span class="text-muted">Trợ cấp thôi việc</span>
+            <span class="fw-semibold">{{ "{:,.0f}".format(settlement.severance_pay) }}đ</span>
+          </div>
+          <div class="mb-1 d-flex justify-content-between">
+            <span class="text-muted">Các khoản trừ</span>
+            <span class="fw-semibold text-danger">- {{ "{:,.0f}".format(settlement.deductions) }}đ</span>
+          </div>
+          <hr class="my-2">
+          <div class="d-flex justify-content-between">
+            <span class="fw-bold">Tổng thanh toán</span>
+            <span class="fw-bold" style="color:var(--gd);font-size:1.1rem;">{{ "{:,.0f}".format(settlement.total_amount) }}đ</span>
+          </div>
+          {% if settlement.note %}
+          <div class="mt-2 text-muted small fst-italic">{{ settlement.note }}</div>
+          {% endif %}
+        </div>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Form quyết toán -->
+    <div class="col-md-8">
+      <div class="card border-0 shadow-sm">
+        <div class="card-header fw-bold py-3 px-4">
+          <i class="fas fa-file-invoice-dollar me-2" style="color:var(--gd);"></i>
+          {{ 'Cập nhật quyết toán' if settlement else 'Nhập thông tin quyết toán' }}
+        </div>
+        <div class="card-body px-4 py-4">
+          <form action="/erp/employees/{{ emp.code }}/settlement/save" method="post" id="settlementForm">
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label fw-semibold">Lương chưa trả (đ)</label>
+                <div class="input-group">
+                  <input type="number" name="unpaid_salary" id="unpaidSalary" class="form-control"
+                         min="0" step="100000"
+                         value="{{ settlement.unpaid_salary | int if settlement else 0 }}"
+                         oninput="calcTotal()">
+                  <span class="input-group-text">đ</span>
+                </div>
+                <div class="form-text">Lương tháng cuối và các khoản phụ cấp chưa thanh toán</div>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-semibold">Trợ cấp thôi việc (đ)</label>
+                <div class="input-group">
+                  <input type="number" name="severance_pay" id="severancePay" class="form-control"
+                         min="0" step="100000"
+                         value="{{ settlement.severance_pay | int if settlement else 0 }}"
+                         oninput="calcTotal()">
+                  <span class="input-group-text">đ</span>
+                </div>
+                <div class="form-text">Theo Bộ luật Lao động: 0.5 tháng lương/năm làm việc</div>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-semibold">Các khoản khấu trừ (đ)</label>
+                <div class="input-group">
+                  <input type="number" name="deductions" id="deductions" class="form-control"
+                         min="0" step="100000"
+                         value="{{ settlement.deductions | int if settlement else 0 }}"
+                         oninput="calcTotal()">
+                  <span class="input-group-text">đ</span>
+                </div>
+                <div class="form-text">Tạm ứng chưa hoàn, vi phạm kỷ luật...</div>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-semibold">Ngày quyết toán</label>
+                <input type="date" name="settlement_date" class="form-control"
+                       value="{{ settlement.settlement_date.strftime('%Y-%m-%d') if settlement and settlement.settlement_date else '' }}">
+              </div>
+              <div class="col-12">
+                <label class="form-label fw-semibold">Ghi chú</label>
+                <textarea name="note" class="form-control" rows="2"
+                          placeholder="Ghi chú thêm về quyết toán...">{{ settlement.note or '' if settlement else '' }}</textarea>
+              </div>
+              <div class="col-12">
+                <div class="p-3 rounded d-flex justify-content-between align-items-center"
+                     style="background:linear-gradient(135deg,#fffbeb,#fef3c7);border:2px solid var(--gd);">
+                  <span class="fw-bold" style="font-size:1rem;">Tổng thanh toán:</span>
+                  <span id="totalDisplay" class="fw-bold"
+                        style="font-size:1.3rem;color:var(--gd);">0đ</span>
+                </div>
+              </div>
+            </div>
+            <div class="mt-4 d-flex gap-2">
+              <button type="submit" class="btn fw-semibold px-5"
+                      style="background:var(--gd);border-color:var(--gd);color:#18120E;">
+                <i class="fas fa-save me-2"></i>Lưu quyết toán
+              </button>
+              <a href="/erp/employees/{{ emp.code }}" class="btn btn-outline-secondary">Hủy</a>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {% if termination %}
+  <!-- Bàn giao tài sản -->
+  <div class="row g-4 mt-0">
+    <div class="col-12">
+      <div class="card border-0 shadow-sm">
+        <div class="card-header fw-bold py-3 px-4 d-flex justify-content-between align-items-center">
+          <span><i class="fas fa-box-open me-2" style="color:var(--gd);"></i>Tài sản bàn giao</span>
+          <button class="btn btn-sm btn-outline-secondary" data-bs-toggle="collapse" data-bs-target="#handoverForm">
+            <i class="fas fa-plus me-1"></i>Thêm
+          </button>
+        </div>
+        <div class="collapse" id="handoverForm">
+          <div class="card-body border-bottom px-4 py-3">
+            <form action="/erp/employees/{{ emp.code }}/settlement/handover" method="post" class="row g-2">
+              <div class="col-md-4">
+                <input type="text" name="item_name" class="form-control form-control-sm" placeholder="Tên tài sản *" required>
+              </div>
+              <div class="col-md-2">
+                <input type="number" name="quantity" class="form-control form-control-sm" placeholder="Số lượng" value="1" min="1">
+              </div>
+              <div class="col-md-3">
+                <input type="text" name="condition" class="form-control form-control-sm" placeholder="Tình trạng">
+              </div>
+              <div class="col-md-2">
+                <input type="text" name="note" class="form-control form-control-sm" placeholder="Ghi chú">
+              </div>
+              <div class="col-md-1">
+                <button type="submit" class="btn btn-sm btn-success w-100"><i class="fas fa-save"></i></button>
+              </div>
+            </form>
+          </div>
+        </div>
+        {% if handover_items %}
+        <div class="table-responsive">
+          <table class="table table-sm table-hover mb-0 align-middle" style="font-size:.85rem;">
+            <thead class="table-light">
+              <tr>
+                <th class="ps-3">Tên tài sản</th>
+                <th class="text-center">Số lượng</th>
+                <th>Tình trạng</th>
+                <th>Ghi chú</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in handover_items %}
+              <tr>
+                <td class="ps-3 fw-semibold">{{ item.item_name }}</td>
+                <td class="text-center">{{ item.quantity }}</td>
+                <td>{{ item.condition or '—' }}</td>
+                <td class="text-muted small">{{ item.note or '' }}</td>
+                <td>
+                  <form action="/erp/employees/{{ emp.code }}/settlement/handover/{{ item.item_name }}/delete" method="post"
+                        onsubmit="return confirm('Xoá tài sản này?')">
+                    <button class="btn btn-sm btn-outline-danger px-2"><i class="fas fa-trash-alt"></i></button>
+                  </form>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <div class="card-body text-center text-muted py-4" style="font-size:.85rem;">
+          <i class="fas fa-box-open fa-2x d-block mb-2 opacity-25"></i>Chưa có tài sản bàn giao nào
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function calcTotal() {
+  const unpaid = parseFloat(document.getElementById('unpaidSalary').value) || 0;
+  const severance = parseFloat(document.getElementById('severancePay').value) || 0;
+  const deductions = parseFloat(document.getElementById('deductions').value) || 0;
+  const total = unpaid + severance - deductions;
+  document.getElementById('totalDisplay').textContent = new Intl.NumberFormat('vi-VN').format(total) + 'đ';
+}
+calcTotal();
+</script>
+{% endblock %}

@@ -1,0 +1,107 @@
+{% extends "erp/base.html" %}
+{% block title %}Dự án{% endblock %}
+{% block page_title %}Quản lý Dự án{% endblock %}
+
+{% block content %}
+{% if msg == 'added' or msg == 'created' %}<div class="alert alert-success alert-dismissible fade show py-2"><i class="fas fa-check-circle me-2"></i>Dự án đã được tạo. <button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>{% endif %}
+
+<div class="row g-4">
+  <!-- Form tạo dự án -->
+  <div class="col-lg-4">
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white fw-bold"><i class="fas fa-plus-circle me-2 text-success"></i>Tạo dự án mới</div>
+      <div class="card-body">
+        <form action="/erp/projects/add" method="post">
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Tên dự án <span class="text-danger">*</span></label>
+            <input type="text" name="name" class="form-control" required placeholder="VD: Dự án xây dựng kho B">
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Khách hàng / Chủ đầu tư</label>
+            <input type="text" name="client_name" class="form-control" placeholder="Tên khách hàng">
+          </div>
+          <div class="row g-2 mb-3">
+            <div class="col-6">
+              <label class="form-label fw-semibold">Ngày bắt đầu</label>
+              <input type="date" name="start_date" class="form-control" value="{{ today }}">
+            </div>
+            <div class="col-6">
+              <label class="form-label fw-semibold">Ngày kết thúc</label>
+              <input type="date" name="end_date" class="form-control">
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Ngân sách (đ)</label>
+            <input type="number" name="budget" class="form-control" min="0" step="1000000" value="0">
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Quản lý dự án</label>
+            <select name="manager_code" class="form-select">
+              <option value="">-- Chọn quản lý --</option>
+              {% for emp in employees %}
+              <option value="{{ emp.code }}">{{ emp.full_name }} ({{ emp.code }})</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Mô tả</label>
+            <textarea name="description" class="form-control form-control-sm" rows="2"></textarea>
+          </div>
+          <button type="submit" class="btn btn-success w-100"><i class="fas fa-save me-1"></i>Tạo dự án</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Danh sách dự án -->
+  <div class="col-lg-8">
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white fw-bold d-flex justify-content-between align-items-center">
+        <span><i class="fas fa-project-diagram me-2"></i>Danh sách dự án</span>
+        <span class="badge" style="background:var(--gd);color:#18120E;">{{ projects|length }} dự án</span>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover mb-0 align-middle" style="font-size:.85rem;">
+          <thead class="table-light">
+            <tr>
+              <th class="ps-3">Mã dự án</th>
+              <th>Tên dự án</th>
+              <th>Khách hàng</th>
+              <th>Thời gian</th>
+              <th class="text-center">Trạng thái</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for p in projects %}
+            <tr>
+              <td class="ps-3"><code style="color:var(--cr);">{{ p.code }}</code></td>
+              <td class="fw-semibold">{{ p.name }}</td>
+              <td class="text-muted small">{{ p.client_name or '—' }}</td>
+              <td class="text-muted small">
+                {{ p.start_date.strftime('%d/%m/%Y') if p.start_date else '—' }}
+                {% if p.end_date %} – {{ p.end_date.strftime('%d/%m/%Y') }}{% endif %}
+              </td>
+              <td class="text-center">
+                {% if p.status == 'active' %}<span class="badge bg-success">Đang thực hiện</span>
+                {% elif p.status == 'completed' %}<span class="badge bg-primary">Hoàn thành</span>
+                {% else %}<span class="badge bg-secondary">{{ p.status }}</span>{% endif %}
+              </td>
+              <td>
+                <a href="/erp/projects/{{ p.code }}" class="btn btn-sm btn-outline-primary px-2">
+                  <i class="fas fa-eye"></i>
+                </a>
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="6" class="text-center text-muted py-5">
+              <i class="fas fa-project-diagram fa-2x d-block mb-2 opacity-25"></i>Chưa có dự án nào
+            </td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,84 @@
+{% extends "erp/base.html" %}
+{% block title %}Hồ sơ chờ duyệt{% endblock %}
+{% block page_title %}Hồ sơ ứng viên chờ TPTC phê duyệt{% endblock %}
+
+{% block content %}
+<div class="alert py-2 px-3 mb-4 d-flex align-items-center gap-2"
+     style="background:#FFFBEB;border:1px solid #FDE68A;border-radius:10px;font-size:.84rem;">
+  <i class="fas fa-info-circle" style="color:var(--gd);"></i>
+  <span>
+    Đây là danh sách ứng viên đã qua phỏng vấn, đang chờ bạn phê duyệt.
+    Nhấn <strong>"Chi tiết"</strong> để xem hồ sơ và đưa ra quyết định.
+  </span>
+</div>
+
+{% if applications %}
+<div class="card border-0 shadow-sm">
+  <div class="card-header fw-bold d-flex justify-content-between align-items-center">
+    <span><i class="fas fa-clipboard-check me-2" style="color:var(--cr);"></i>
+      Hồ sơ chờ phê duyệt
+    </span>
+    <span class="badge" style="background:var(--cr);">{{ applications | length }} hồ sơ</span>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover mb-0 align-middle" style="font-size:.87rem;">
+      <thead class="table-light">
+        <tr>
+          <th class="ps-4">STT</th>
+          <th>Ứng viên</th>
+          <th>Vị trí ứng tuyển</th>
+          <th>Email / SĐT</th>
+          <th>Ngày nộp</th>
+          <th class="text-center pe-3">Thao tác</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for app in applications %}
+        <tr>
+          <td class="ps-4 text-muted">{{ loop.index }}</td>
+          <td>
+            <div class="d-flex align-items-center gap-2">
+              <div class="rounded-circle d-flex align-items-center justify-content-center text-white fw-bold flex-shrink-0"
+                   style="width:36px;height:36px;font-size:.9rem;background:var(--cr);">
+                {{ (app.full_name or '?')[0]|upper }}
+              </div>
+              <div>
+                <div class="fw-semibold">{{ app.full_name }}</div>
+                <div class="text-muted" style="font-size:.72rem;">{{ app.phone or '—' }}</div>
+              </div>
+            </div>
+          </td>
+          <td>
+            <span class="fw-semibold">{{ app.job_posting.title if app.job_posting else '—' }}</span>
+            {% if app.job_posting and app.job_posting.department %}
+            <div class="text-muted" style="font-size:.72rem;">{{ app.job_posting.department.name }}</div>
+            {% endif %}
+          </td>
+          <td style="font-size:.82rem;">
+            <div>{{ app.email or '—' }}</div>
+          </td>
+          <td>
+            <small class="text-muted">{{ app.applied_at.strftime('%d/%m/%Y %H:%M') if app.applied_at else '—' }}</small>
+          </td>
+          <td class="text-center pe-3">
+            <a href="/erp/recruitment/applications/{{ app.id }}"
+               class="btn btn-sm btn-danger fw-semibold px-3">
+              <i class="fas fa-eye me-1"></i>Chi tiết
+            </a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% else %}
+<div class="card border-0 shadow-sm">
+  <div class="card-body text-center py-5 text-muted">
+    <i class="fas fa-check-double fa-3x d-block mb-3 opacity-25"></i>
+    <div class="fw-semibold">Không có hồ sơ nào đang chờ phê duyệt</div>
+    <div class="small mt-1">Tất cả ứng viên sau phỏng vấn đã được xử lý.</div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Đăng ký – Thắng Cường</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23C0352A'/><text x='16' y='22' font-size='12' font-weight='800' text-anchor='middle' fill='white' font-family='Arial'>TC</text></svg>">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="/static/style.css?v=5">
+  <style>
+    body {
+      background: linear-gradient(135deg, #1C120C 0%, #2A1810 50%, #1A0E06 100%);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 32px 16px;
+    }
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(ellipse at 20% 30%, rgba(200,146,10,.08) 0%, transparent 55%),
+        radial-gradient(ellipse at 80% 70%, rgba(192,53,42,.08) 0%, transparent 55%);
+      pointer-events: none;
+    }
+    .reg-card {
+      background: #fff;
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: 0 24px 60px rgba(0,0,0,.35);
+      width: 100%;
+      max-width: 460px;
+    }
+    .reg-header {
+      background: linear-gradient(135deg, #1C120C, #C0352A);
+      padding: 28px 36px 24px;
+      text-align: center;
+    }
+    .reg-body { padding: 28px 36px 32px; }
+    .form-control { border-radius: 8px; border: 1.5px solid #EDE8E2; padding: .48rem .85rem; font-size: .88rem; }
+    .form-control:focus { border-color: #C0352A; box-shadow: 0 0 0 3px rgba(192,53,42,.1); }
+    .input-group-text { background: #FAFAF8; border: 1.5px solid #EDE8E2; border-radius: 8px; color: #9E9088; }
+    .input-group .form-control { border-left: none; border-radius: 0 8px 8px 0; }
+    .input-group .input-group-text { border-right: none; border-radius: 8px 0 0 8px; }
+    .btn-register {
+      background: linear-gradient(135deg, #C0352A, #A02218);
+      border: none; color: #fff; font-weight: 700;
+      border-radius: 10px; padding: .6rem 1rem;
+      font-size: .9rem; transition: all .18s;
+      box-shadow: 0 4px 14px rgba(192,53,42,.3);
+    }
+    .btn-register:hover { background: linear-gradient(135deg,#A02218,#7A1810); transform:translateY(-1px); color:#fff; }
+    .required-star { color: #C0352A; }
+    .email-note {
+      background: #FFFBEB;
+      border: 1px solid #FDE68A;
+      border-radius: 7px;
+      padding: 8px 12px;
+      font-size: .78rem;
+      color: #B07010;
+      margin-top: 6px;
+    }
+  </style>
+</head>
+<body>
+<div class="reg-card">
+  <!-- Header -->
+  <div class="reg-header">
+    <div style="width:48px;height:48px;background:rgba(255,255,255,.15);border-radius:12px;display:flex;align-items:center;justify-content:center;margin:0 auto 10px;font-weight:800;color:#fff;font-size:.88rem;">TC</div>
+    <div style="font-size:1.05rem;font-weight:800;color:#fff;letter-spacing:.3px;">THẮNG CƯỜNG</div>
+    <div style="font-size:.75rem;color:rgba(255,255,255,.55);margin-top:4px;">Tạo tài khoản mua hàng</div>
+  </div>
+
+  <!-- Body -->
+  <div class="reg-body">
+
+    {% if error %}
+    <div class="alert py-2 small d-flex align-items-center gap-2 mb-3"
+         style="background:#FEF2F1;border:1px solid #FECACA;color:#C0352A;border-radius:8px;">
+      <i class="fas fa-exclamation-circle flex-shrink-0"></i>{{ error }}
+    </div>
+    {% endif %}
+
+    <form action="/register" method="post">
+      <!-- Họ tên -->
+      <div class="mb-3">
+        <label class="form-label" style="font-size:.82rem;font-weight:600;color:#5A4E47;">
+          Họ và tên <span class="required-star">*</span>
+        </label>
+        <div class="input-group">
+          <span class="input-group-text"><i class="fas fa-user" style="font-size:.78rem;"></i></span>
+          <input type="text" name="full_name" class="form-control" placeholder="Nguyễn Văn A" required>
+        </div>
+      </div>
+
+      <!-- SĐT -->
+      <div class="mb-3">
+        <label class="form-label" style="font-size:.82rem;font-weight:600;color:#5A4E47;">
+          Số điện thoại <span class="required-star">*</span>
+        </label>
+        <div class="input-group">
+          <span class="input-group-text"><i class="fas fa-phone" style="font-size:.78rem;"></i></span>
+          <input type="tel" name="phone" class="form-control" placeholder="09xxxxxxxx" required
+                 pattern="(0|\+84)[0-9]{8,10}">
+        </div>
+        <div class="form-text" style="font-size:.75rem;color:#9E9088;">Dùng để đăng nhập</div>
+      </div>
+
+      <!-- Email — BẮT BUỘC để nhận OTP -->
+      <div class="mb-3">
+        <label class="form-label" style="font-size:.82rem;font-weight:600;color:#5A4E47;">
+          Email <span class="required-star">*</span>
+        </label>
+        <div class="input-group">
+          <span class="input-group-text"><i class="fas fa-envelope" style="font-size:.78rem;"></i></span>
+          <input type="email" name="email" class="form-control"
+                 placeholder="email@example.com" required>
+        </div>
+        <div class="email-note">
+          <i class="fas fa-shield-alt me-1"></i>
+          Email dùng để nhận mã OTP khi quên mật khẩu. Vui lòng nhập chính xác.
+        </div>
+      </div>
+
+      <!-- Mật khẩu -->
+      <div class="mb-4">
+        <label class="form-label" style="font-size:.82rem;font-weight:600;color:#5A4E47;">
+          Mật khẩu <span class="required-star">*</span>
+        </label>
+        <div class="input-group">
+          <span class="input-group-text"><i class="fas fa-lock" style="font-size:.78rem;"></i></span>
+          <input type="password" name="password" id="regPw" class="form-control"
+                 placeholder="Tối thiểu 6 ký tự" required minlength="6">
+          <button type="button" class="btn btn-outline-secondary"
+                  style="border-radius:0 8px 8px 0;border-color:#EDE8E2;border-left:none;padding:0 10px;"
+                  onclick="const i=document.getElementById('regPw');i.type=i.type==='password'?'text':'password'">
+            <i class="fas fa-eye" style="font-size:.78rem;color:#9E9088;"></i>
+          </button>
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-register w-100">
+        <i class="fas fa-user-plus me-2"></i>Tạo tài khoản
+      </button>
+    </form>
+
+    <div class="text-center mt-4">
+      <a href="/login" style="font-size:.82rem;color:#9E9088;text-decoration:none;">
+        Đã có tài khoản? <span style="color:#C0352A;font-weight:600;">Đăng nhập</span>
+      </a>
+    </div>
+    <div class="text-center mt-2">
+      <a href="/" style="font-size:.78rem;color:#C9BEB4;text-decoration:none;">
+        <i class="fas fa-arrow-left me-1"></i>Về trang chủ
+      </a>
+    </div>
+  </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

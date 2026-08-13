@@ -1,0 +1,235 @@
+{% extends "erp/base.html" %}
+{% block title %}Phiếu lương {{ slip.slip_code }}{% endblock %}
+{% block page_title %}Phiếu lương chi tiết{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+
+    <!-- Phiếu lương -->
+    <div class="card border-0 shadow" id="slipCard">
+      <!-- Header -->
+      <div class="card-header text-white border-0 py-4"
+           style="background:linear-gradient(135deg,#1a1a2e,#0d6473);">
+        <div class="d-flex justify-content-between align-items-start">
+          <div>
+            <div class="fw-bold fs-5">PHIẾU LƯƠNG</div>
+            <div class="opacity-75" style="font-size:.85rem;">{{ slip.slip_code }}</div>
+          </div>
+          <div class="text-end">
+            <div class="fw-bold">THẮNG CƯỜNG</div>
+            <div class="opacity-75" style="font-size:.8rem;">
+              Tháng {{ slip.batch.period_month }}/{{ slip.batch.period_year }}
+            </div>
+            <div class="mt-1">
+              {% if slip.batch.status == 'approved' %}
+              <span class="badge bg-success">Đã duyệt</span>
+              {% else %}
+              <span class="badge bg-warning text-dark">Chưa duyệt</span>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card-body px-4 py-4">
+
+        <!-- Thông tin nhân viên -->
+        <div class="row g-3 mb-4 pb-3 border-bottom">
+          <div class="col-md-6">
+            <div class="text-muted small mb-1">Nhân viên</div>
+            <div class="fw-bold fs-5">{{ slip.employee.full_name if slip.employee else '—' }}</div>
+            <div class="text-muted">{{ slip.employee_code }}</div>
+          </div>
+          <div class="col-md-3">
+            <div class="text-muted small mb-1">Phòng ban</div>
+            <div class="fw-semibold">{{ slip.employee.department.name if slip.employee and slip.employee.department else '—' }}</div>
+          </div>
+          <div class="col-md-3">
+            <div class="text-muted small mb-1">Chức vụ</div>
+            <div class="fw-semibold">{{ slip.employee.position.name if slip.employee and slip.employee.position else '—' }}</div>
+          </div>
+        </div>
+
+        <!-- Chi tiết ngày công -->
+        {% if slip.details %}
+        <div class="mb-4">
+          <div class="fw-semibold mb-2" style="font-size:.85rem;color:#0d6473;">
+            <i class="fas fa-calendar-check me-1"></i>Ngày công
+          </div>
+          {% for d in slip.details %}
+          <div class="d-flex justify-content-between align-items-center py-1 border-bottom" style="font-size:.83rem;">
+            <span class="text-muted">{{ d.item_name }}</span>
+          </div>
+          {% endfor %}
+        </div>
+        {% endif %}
+
+        <!-- Thu nhập -->
+        <div class="mb-4">
+          <div class="fw-semibold mb-2" style="font-size:.85rem;color:#059669;">
+            <i class="fas fa-plus-circle me-1"></i>Các khoản thu nhập
+          </div>
+          <div class="d-flex justify-content-between py-1 border-bottom" style="font-size:.85rem;">
+            <span>Lương cơ bản (theo ngày công)</span>
+            <span class="fw-semibold">{{ "{:,.0f}".format(slip.basic_salary) }}đ</span>
+          </div>
+          {% if slip.allowance and slip.allowance > 0 %}
+          <div class="d-flex justify-content-between py-1 border-bottom" style="font-size:.85rem;">
+            <span>Phụ cấp</span>
+            <span class="fw-semibold">{{ "{:,.0f}".format(slip.allowance) }}đ</span>
+          </div>
+          {% endif %}
+          {% if slip.overtime_pay and slip.overtime_pay > 0 %}
+          <div class="d-flex justify-content-between py-1 border-bottom" style="font-size:.85rem;">
+            <span>Lương tăng ca</span>
+            <span class="fw-semibold">{{ "{:,.0f}".format(slip.overtime_pay) }}đ</span>
+          </div>
+          {% endif %}
+          {% if slip.commission and slip.commission > 0 %}
+          <div class="d-flex justify-content-between py-1 border-bottom" style="font-size:.85rem;">
+            <span>Hoa hồng</span>
+            <span class="fw-semibold">{{ "{:,.0f}".format(slip.commission) }}đ</span>
+          </div>
+          {% endif %}
+          <div class="d-flex justify-content-between py-2 fw-bold" style="font-size:.9rem;background:#f0fdf4;padding:6px 4px;border-radius:4px;margin-top:4px;">
+            <span>Tổng Thu nhập (Gross)</span>
+            <span class="text-success">{{ "{:,.0f}".format(slip.gross_salary) }}đ</span>
+          </div>
+        </div>
+
+        <!-- Khấu trừ -->
+        <div class="mb-4">
+          <div class="fw-semibold mb-2" style="font-size:.85rem;color:#dc2626;">
+            <i class="fas fa-minus-circle me-1"></i>Các khoản khấu trừ
+          </div>
+          <div class="d-flex justify-content-between py-1 border-bottom" style="font-size:.85rem;">
+            <span>BHXH (8%)</span>
+            <span class="text-danger">–{{ "{:,.0f}".format(slip.bhxh_deduct) }}đ</span>
+          </div>
+          <div class="d-flex justify-content-between py-1 border-bottom" style="font-size:.85rem;">
+            <span>BHYT (1.5%)</span>
+            <span class="text-danger">–{{ "{:,.0f}".format(slip.bhyt_deduct) }}đ</span>
+          </div>
+          <div class="d-flex justify-content-between py-1 border-bottom" style="font-size:.85rem;">
+            <span>BHTN (1%)</span>
+            <span class="text-danger">–{{ "{:,.0f}".format(slip.bhtn_deduct) }}đ</span>
+          </div>
+          <div class="d-flex justify-content-between py-1 border-bottom text-muted" style="font-size:.8rem;">
+            <span>Giảm trừ bản thân: {{ "{:,.0f}".format(slip.personal_deduction) }}đ
+            {% if slip.dependent_deduction > 0 %} + Người phụ thuộc: {{ "{:,.0f}".format(slip.dependent_deduction) }}đ{% endif %}</span>
+          </div>
+          <div class="d-flex justify-content-between py-1 border-bottom" style="font-size:.85rem;">
+            <span>Thu nhập chịu thuế</span>
+            <span>{{ "{:,.0f}".format(slip.taxable_income) }}đ</span>
+          </div>
+          <div class="d-flex justify-content-between py-1 border-bottom" style="font-size:.85rem;">
+            <span>Thuế TNCN (lũy tiến)</span>
+            <span class="text-danger">–{{ "{:,.0f}".format(slip.income_tax) }}đ</span>
+          </div>
+          <div class="d-flex justify-content-between py-2 fw-bold" style="font-size:.85rem;background:#fef2f2;padding:6px 4px;border-radius:4px;margin-top:4px;">
+            <span>Tổng khấu trừ</span>
+            <span class="text-danger">–{{ "{:,.0f}".format(slip.bhxh_deduct + slip.bhyt_deduct + slip.bhtn_deduct + slip.income_tax) }}đ</span>
+          </div>
+        </div>
+
+        <!-- Thực lĩnh -->
+        <div class="text-center py-4 rounded-3" style="background:linear-gradient(135deg,#f0fdf4,#dcfce7);border:2px solid #86efac;">
+          <div class="text-muted mb-1" style="font-size:.85rem;">THỰC LĨNH</div>
+          <div class="fw-bold text-success" style="font-size:2.2rem;">
+            {{ "{:,.0f}".format(slip.net_salary) }}đ
+          </div>
+          <div class="text-muted mt-1" style="font-size:.78rem;">
+            Tháng {{ slip.batch.period_month }}/{{ slip.batch.period_year }}
+            · {{ slip.employee.full_name if slip.employee else '' }}
+          </div>
+        </div>
+
+      </div>
+
+      <div class="card-footer bg-light border-0 text-center" style="font-size:.75rem;color:#9ca3af;">
+        Phiếu lương được tạo tự động bởi hệ thống ERP Thắng Cường.
+        BHXH/BHYT/BHTN tính trên lương hợp đồng.
+        Thuế TNCN theo Luật 109/2025/QH15 (áp dụng từ 2026).
+      </div>
+    </div>
+
+    <!-- Actions -->
+    <div class="d-flex gap-2 mt-3 justify-content-end">
+      <a href="/erp/payroll?month={{ slip.batch.period_month }}&year={{ slip.batch.period_year }}"
+         class="btn btn-outline-secondary btn-sm">
+        <i class="fas fa-arrow-left me-1"></i>Quay lại bảng lương
+      </a>
+      <button onclick="window.print()" class="btn btn-primary btn-sm">
+        <i class="fas fa-print me-1"></i>In phiếu lương
+      </button>
+    </div>
+
+    {% if msg == 'deduction_saved' %}
+    <div class="alert alert-success alert-dismissible fade show mt-3 py-2">
+      <i class="fas fa-check-circle me-1"></i>Đã lưu khoản khấu trừ.
+      <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+    {% endif %}
+
+    {% if deduction_details %}
+    <div class="card border-0 shadow-sm mt-3">
+      <div class="card-header fw-bold py-2 px-4" style="font-size:.85rem;">
+        <i class="fas fa-list me-2 text-danger"></i>Chi tiết khấu trừ (deduction_detail)
+      </div>
+      <div class="table-responsive">
+        <table class="table table-sm mb-0 align-middle" style="font-size:.83rem;">
+          <thead class="table-light">
+            <tr><th class="ps-3">Loại khấu trừ</th><th class="text-end">Số tiền</th><th>Ghi chú</th></tr>
+          </thead>
+          <tbody>
+            {% for d in deduction_details %}
+            <tr>
+              <td class="ps-3">{{ d.deduction_type }}</td>
+              <td class="text-end text-danger fw-semibold">–{{ "{:,.0f}".format(d.amount) }}đ</td>
+              <td class="text-muted small">{{ d.note or '' }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% endif %}
+
+    {% if can(user.role, 'salary_calc') or can(user.role, '*') %}
+    <div class="card border-0 shadow-sm mt-3">
+      <div class="card-header fw-bold py-2 px-4" style="font-size:.85rem;">
+        <i class="fas fa-plus me-2"></i>Thêm khấu trừ thủ công
+      </div>
+      <div class="card-body px-4 py-3">
+        <form action="/erp/payroll/slip/{{ slip.slip_code }}/deduction" method="post" class="row g-2">
+          <div class="col-md-4">
+            <input type="text" name="deduction_type" class="form-control form-control-sm" placeholder="Loại khấu trừ *" required>
+          </div>
+          <div class="col-md-3">
+            <input type="number" name="amount" class="form-control form-control-sm" placeholder="Số tiền (đ) *" min="0" step="1000" required>
+          </div>
+          <div class="col-md-4">
+            <input type="text" name="note" class="form-control form-control-sm" placeholder="Ghi chú">
+          </div>
+          <div class="col-md-1">
+            <button type="submit" class="btn btn-sm btn-danger w-100"><i class="fas fa-save"></i></button>
+          </div>
+        </form>
+      </div>
+    </div>
+    {% endif %}
+
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_head %}
+<style>
+@media print {
+  .erp-sidebar, .erp-topbar, .card-footer, .d-flex.gap-2.mt-3 { display: none !important; }
+  .erp-content { margin-left: 0 !important; }
+  .erp-page { padding: 0 !important; }
+}
+</style>
+{% endblock %}

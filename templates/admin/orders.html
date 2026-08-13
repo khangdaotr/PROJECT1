@@ -1,0 +1,142 @@
+{% extends "admin/base.html" %}
+{% block title %}Đơn hàng{% endblock %}
+{% block page_title %}Quản lý đơn hàng{% endblock %}
+
+{% block content %}
+<!-- Filter bar -->
+<div class="card border-0 shadow-sm mb-4">
+  <div class="card-body">
+    <form method="get" action="/admin/orders" class="row g-2 align-items-end" id="orderFilterForm">
+      <div class="col-md-4">
+        <label class="form-label form-label-sm">Tìm kiếm</label>
+        <div class="input-group input-group-sm">
+          <input type="text" name="q" value="{{ q }}" class="form-control"
+                 placeholder="Mã đơn, tên khách, SĐT...">
+          <button type="submit" class="btn btn-danger">
+            <i class="fas fa-search"></i>
+          </button>
+        </div>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label form-label-sm">Trạng thái</label>
+        <select name="status" class="form-select form-select-sm"
+                onchange="document.getElementById('orderFilterForm').submit()">
+          <option value="">Tất cả trạng thái</option>
+          <option value="pending"   {% if status_filter == 'pending'   %}selected{% endif %}>⏳ Chờ xác nhận</option>
+          <option value="confirmed" {% if status_filter == 'confirmed' %}selected{% endif %}>✅ Đã xác nhận</option>
+          <option value="delivered" {% if status_filter == 'delivered' %}selected{% endif %}>🚚 Đã giao hàng</option>
+          <option value="cancelled" {% if status_filter == 'cancelled' %}selected{% endif %}>❌ Đã hủy</option>
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label form-label-sm">Sắp xếp</label>
+        <select name="sort" class="form-select form-select-sm"
+                onchange="document.getElementById('orderFilterForm').submit()">
+          <option value="newest" {% if sort == 'newest' %}selected{% endif %}>Mới nhất trước ↓</option>
+          <option value="oldest" {% if sort == 'oldest' %}selected{% endif %}>Cũ nhất trước ↑</option>
+        </select>
+      </div>
+      <div class="col-auto">
+        <label class="form-label form-label-sm invisible">.</label>
+        <button type="submit" class="btn btn-danger btn-sm d-block">
+          <i class="fas fa-filter me-1"></i>Lọc
+        </button>
+      </div>
+      <div class="col-auto ms-auto d-flex align-items-center gap-3">
+        <span class="text-muted small">Tổng: <strong>{{ total }}</strong> đơn</span>
+        {% if q or status_filter or sort != 'newest' %}
+        <a href="/admin/orders" class="btn btn-sm btn-outline-secondary" style="font-size:.75rem;">
+          <i class="fas fa-times me-1"></i>Xóa lọc
+        </a>
+        {% endif %}
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Orders table -->
+<div class="card border-0 shadow-sm">
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>Mã đơn</th>
+          <th>Khách hàng</th>
+          <th>
+            <a href="?q={{ q }}&status={{ status_filter }}&sort={% if sort == 'newest' %}oldest{% else %}newest{% endif %}&page=1"
+               class="text-decoration-none" style="color:inherit;">
+              Ngày đặt
+              {% if sort == 'newest' %}
+              <i class="fas fa-sort-down ms-1" style="font-size:.7rem;color:var(--cr);"></i>
+              {% else %}
+              <i class="fas fa-sort-up ms-1" style="font-size:.7rem;color:var(--cr);"></i>
+              {% endif %}
+            </a>
+          </th>
+          <th>Tổng tiền</th>
+          <th>Thanh toán</th>
+          <th>Nguồn</th>
+          <th>Trạng thái</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for o in orders %}
+        <tr>
+          <td><a href="/admin/orders/{{ o.order_code }}" class="fw-bold text-danger text-decoration-none">{{ o.order_code }}</a></td>
+          <td>
+            {{ o.customer_name }}<br>
+            <small class="text-muted"><i class="fas fa-phone me-1"></i>{{ o.customer_phone }}</small>
+          </td>
+          <td><small>{{ o.created_at.strftime('%d/%m/%Y %H:%M') }}</small></td>
+          <td class="fw-semibold">{{ "{:,.0f}".format(o.total_amount) }}đ</td>
+          <td>
+            {% if o.payment_method == 'cod' %}<span class="badge bg-secondary">COD</span>
+            {% elif o.payment_method == 'transfer' %}<span class="badge bg-info text-dark">Chuyển khoản</span>
+            {% else %}<span class="badge bg-primary">Online</span>{% endif %}
+            {% if o.payment_status == 'paid' %}
+            <br><small class="text-success"><i class="fas fa-check"></i> Đã TT</small>
+            {% endif %}
+          </td>
+          <td>
+            {% if o.source == 'online' %}<span class="badge bg-light text-dark border">Web</span>
+            {% else %}<span class="badge bg-light text-dark border">Trực tiếp</span>{% endif %}
+          </td>
+          <td>
+            {% if o.status == 'pending' %}
+            <span class="badge bg-warning text-dark">Chờ xác nhận</span>
+            {% elif o.status == 'confirmed' %}
+            <span class="badge bg-success">Đã xác nhận</span>
+            {% elif o.status == 'delivered' %}
+            <span class="badge bg-primary">Đã giao</span>
+            {% else %}
+            <span class="badge bg-secondary">Đã hủy</span>
+            {% endif %}
+          </td>
+          <td>
+            <a href="/admin/orders/{{ o.order_code }}" class="btn btn-sm btn-outline-danger">
+              <i class="fas fa-eye"></i>
+            </a>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="8" class="text-center text-muted py-4">Không có đơn hàng nào</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Pagination -->
+{% if pages > 1 %}
+<nav class="mt-4">
+  <ul class="pagination justify-content-center">
+    {% for i in range(1, pages+1) %}
+    <li class="page-item {% if i == page %}active{% endif %}">
+      <a class="page-link" href="?page={{ i }}&status={{ status_filter }}&q={{ q }}&sort={{ sort }}">{{ i }}</a>
+    </li>
+    {% endfor %}
+  </ul>
+</nav>
+{% endif %}
+{% endblock %}

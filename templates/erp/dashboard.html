@@ -1,0 +1,152 @@
+{% extends "erp/base.html" %}
+{% block title %}Dashboard ERP{% endblock %}
+{% block page_title %}Tổng quan Nhà máy{% endblock %}
+
+{% block content %}
+<div class="row g-4 mb-4">
+  <div class="col-md-3">
+    <div class="stat-card stat-blue">
+      <div>
+        <div class="stat-number">{{ total_employees }}</div>
+        <div class="stat-label">Nhân viên đang làm</div>
+      </div>
+      <div class="stat-icon"><i class="fas fa-users"></i></div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="stat-card stat-orange">
+      <div>
+        <div class="stat-number">{{ pending_leaves }}</div>
+        <div class="stat-label">Đơn nghỉ phép chờ duyệt</div>
+      </div>
+      <div class="stat-icon"><i class="fas fa-umbrella-beach"></i></div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="stat-card stat-green">
+      <div>
+        <div class="stat-number">{{ payroll_total | vnd }}</div>
+        <div class="stat-label">Lương tháng này (đ)</div>
+      </div>
+      <div class="stat-icon"><i class="fas fa-money-check-alt"></i></div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="stat-card stat-red">
+      <div>
+        <div class="stat-number">{{ open_vacancies }}</div>
+        <div class="stat-label">Vị trí đang tuyển</div>
+      </div>
+      <div class="stat-icon"><i class="fas fa-briefcase"></i></div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <!-- Nhân sự theo phòng ban -->
+  <div class="col-md-5">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-header bg-white fw-bold">
+        <i class="fas fa-sitemap me-2"></i>Nhân sự theo phòng ban
+      </div>
+      <div class="list-group list-group-flush">
+        {% for dept, count in dept_stats %}
+        <div class="list-group-item d-flex justify-content-between align-items-center px-3">
+          <span>{{ dept }}</span>
+          <span class="badge rounded-pill" style="background:var(--erp-accent);">{{ count }} người</span>
+        </div>
+        {% else %}
+        <div class="list-group-item text-muted text-center py-3">Chưa có dữ liệu</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Thao tác nhanh — chỉ hiện nút có quyền -->
+  <div class="col-md-7">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-header bg-white fw-bold">
+        <i class="fas fa-bolt me-2"></i>Thao tác nhanh
+      </div>
+      <div class="card-body">
+        <div class="row g-3">
+
+          {% if can(user.role, 'hr') or can(user.role, '*') %}
+          <div class="col-6">
+            <a href="/erp/employees" class="btn btn-outline-primary w-100 py-3 text-decoration-none">
+              <i class="fas fa-users d-block mb-1" style="font-size:1.5rem;"></i>
+              Quản lý nhân viên
+            </a>
+          </div>
+          {% endif %}
+
+          {% if can(user.role, 'attendance') or can(user.role, '*') %}
+          <div class="col-6">
+            <a href="/erp/attendance" class="btn btn-outline-warning w-100 py-3 text-decoration-none">
+              <i class="fas fa-calendar-check d-block mb-1" style="font-size:1.5rem;"></i>
+              Chấm công & Nghỉ phép
+            </a>
+          </div>
+          {% endif %}
+
+          {% if can(user.role, 'payroll') or can(user.role, 'salary_calc') or can(user.role, '*') %}
+          <div class="col-6">
+            <a href="/erp/payroll" class="btn btn-outline-success w-100 py-3 text-decoration-none">
+              <i class="fas fa-money-check-alt d-block mb-1" style="font-size:1.5rem;"></i>
+              Bảng lương
+            </a>
+          </div>
+          {% endif %}
+
+          {% if can(user.role, 'finance') or can(user.role, '*') %}
+          <div class="col-6">
+            <a href="/erp/finance" class="btn btn-outline-info w-100 py-3 text-decoration-none">
+              <i class="fas fa-chart-line d-block mb-1" style="font-size:1.5rem;"></i>
+              Báo cáo tài chính
+            </a>
+          </div>
+          {% endif %}
+
+          {% if can(user.role, 'hr_recruit') or can(user.role, '*') %}
+          <div class="col-6">
+            <a href="/erp/recruitment" class="btn btn-outline-danger w-100 py-3 text-decoration-none">
+              <i class="fas fa-briefcase d-block mb-1" style="font-size:1.5rem;"></i>
+              Tuyển dụng
+            </a>
+          </div>
+          {% endif %}
+
+          {% if can(user.role, 'warehouse') or can(user.role, '*') %}
+          <div class="col-6">
+            <a href="/erp/warehouse" class="btn btn-outline-secondary w-100 py-3 text-decoration-none">
+              <i class="fas fa-truck-loading d-block mb-1" style="font-size:1.5rem;"></i>
+              Nhập hàng & NCC
+            </a>
+          </div>
+          {% endif %}
+
+          {% if can(user.role, 'checkin') and user.role != 'admin' %}
+          <div class="col-6">
+            <a href="/erp/checkin" class="btn w-100 py-3 text-decoration-none text-white"
+               style="background:var(--erp-accent);">
+              <i class="fas fa-fingerprint d-block mb-1" style="font-size:1.5rem;"></i>
+              Chấm công hôm nay
+            </a>
+          </div>
+          {% endif %}
+
+          {% if can(user.role, 'chatbot') or can(user.role, '*') %}
+          <div class="col-6">
+            <a href="/erp/chatbot" class="btn btn-outline-dark w-100 py-3 text-decoration-none">
+              <i class="fas fa-robot d-block mb-1" style="font-size:1.5rem;"></i>
+              Thiết kế Chatbot
+            </a>
+          </div>
+          {% endif %}
+
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

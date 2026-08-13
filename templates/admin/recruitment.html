@@ -1,0 +1,67 @@
+{% extends "admin/base.html" %}
+{% block title %}Tuyển dụng{% endblock %}
+{% block page_title %}Quản lý tuyển dụng{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <!-- Vacancies -->
+  <div class="col-md-5">
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white d-flex justify-content-between fw-bold">
+        <span><i class="fas fa-briefcase me-2"></i>Vị trí tuyển dụng</span>
+        <span class="badge bg-danger">{{ vacancies | length }} vị trí</span>
+      </div>
+      <div class="list-group list-group-flush">
+        {% for v in vacancies %}
+        <div class="list-group-item px-3">
+          <div class="fw-semibold">{{ v.position.name if v.position else '–' }}</div>
+          <small class="text-muted">
+            Số lượng: {{ v.quantity }} |
+            Hạn: {{ v.close_date or 'Không giới hạn' }}
+          </small>
+        </div>
+        {% else %}
+        <div class="list-group-item text-center text-muted py-4">Không có vị trí tuyển dụng mở</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Candidates -->
+  <div class="col-md-7">
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white fw-bold">
+        <i class="fas fa-user-tie me-2"></i>Ứng viên gần đây
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover mb-0">
+          <thead class="table-light">
+            <tr><th>Họ tên</th><th>SĐT</th><th>Ngày nộp</th><th>Trạng thái</th></tr>
+          </thead>
+          <tbody>
+            {% for c in candidates %}
+            <tr>
+              <td>
+                <strong>{{ c.full_name }}</strong><br>
+                <small class="text-muted">{{ c.email or '' }}</small>
+              </td>
+              <td>{{ c.phone or '–' }}</td>
+              <td><small>{{ c.applied_date or '–' }}</small></td>
+              <td>
+                {% if c.status == 'pending' %}<span class="badge bg-warning text-dark">Chờ xử lý</span>
+                {% elif c.status == 'interview' %}<span class="badge bg-info text-dark">Phỏng vấn</span>
+                {% elif c.status == 'passed' %}<span class="badge bg-success">Đạt</span>
+                {% elif c.status == 'failed' %}<span class="badge bg-danger">Không đạt</span>
+                {% else %}<span class="badge bg-secondary">{{ c.status }}</span>{% endif %}
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="4" class="text-center text-muted py-4">Chưa có ứng viên</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

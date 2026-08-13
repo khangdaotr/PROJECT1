@@ -1,0 +1,183 @@
+{% extends "base.html" %}
+{% block title %}Trang chủ{% endblock %}
+
+{% block content %}
+<!-- Hero -->
+<section class="hero-banner">
+  <div class="container text-center">
+    <h1>Gạch & Đá Granite Thắng Cường</h1>
+    <p class="mt-3 mb-4">Chất lượng cao cấp – Đa dạng mẫu mã – Giao hàng toàn quốc</p>
+    <a href="/products" class="btn btn-danger btn-lg me-3">
+      <i class="fas fa-th me-2"></i>Xem sản phẩm
+    </a>
+    <a href="#features" class="btn btn-outline-light btn-lg">
+      <i class="fas fa-info-circle me-2"></i>Tìm hiểu thêm
+    </a>
+  </div>
+</section>
+
+<!-- 2 luong chinh -->
+<section class="py-5" style="background:linear-gradient(135deg,#f8f9fa 0%,#e9ecef 100%);">
+  <div class="container">
+    <div class="row g-4 justify-content-center">
+      <div class="col-md-5">
+        <a href="/products" class="text-decoration-none">
+          <div class="card border-0 shadow h-100 text-center p-5"
+               style="border-radius:1.2rem;transition:transform .2s;cursor:pointer;"
+               onmouseover="this.style.transform='translateY(-6px)'"
+               onmouseout="this.style.transform='none'">
+            <div class="mb-3">
+              <div class="d-inline-flex align-items-center justify-content-center rounded-circle mb-3"
+                   style="width:72px;height:72px;background:linear-gradient(135deg,#dc2626,#b91c1c);">
+                <i class="fas fa-shopping-bag fa-2x text-white"></i>
+              </div>
+            </div>
+            <h4 class="fw-bold text-dark mb-2">Mua hàng</h4>
+            <p class="text-muted mb-4">Khám phá hàng trăm mẫu gạch & đá granite chất lượng cao. Đặt hàng online, giao tận nơi.</p>
+            <span class="btn btn-danger btn-lg px-5">
+              <i class="fas fa-th me-2"></i>Xem sản phẩm
+            </span>
+          </div>
+        </a>
+      </div>
+      <div class="col-md-5">
+        <a href="/tuyen-dung" class="text-decoration-none">
+          <div class="card border-0 shadow h-100 text-center p-5"
+               style="border-radius:1.2rem;transition:transform .2s;cursor:pointer;"
+               onmouseover="this.style.transform='translateY(-6px)'"
+               onmouseout="this.style.transform='none'">
+            <div class="mb-3">
+              <div class="d-inline-flex align-items-center justify-content-center rounded-circle mb-3"
+                   style="width:72px;height:72px;background:linear-gradient(135deg,#16a34a,#15803d);">
+                <i class="fas fa-briefcase fa-2x text-white"></i>
+              </div>
+            </div>
+            <h4 class="fw-bold text-dark mb-2">Cơ hội việc làm</h4>
+            <p class="text-muted mb-4">Gia nhập đội ngũ Thắng Cường. Xem các vị trí đang tuyển dụng và nộp hồ sơ trực tuyến.</p>
+            <span class="btn btn-success btn-lg px-5">
+              <i class="fas fa-paper-plane me-2"></i>Xem tuyển dụng
+            </span>
+          </div>
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Search bar -->
+<section class="bg-white py-4 shadow-sm">
+  <div class="container">
+    <form action="/products" method="get" class="row g-2 justify-content-center">
+      <div class="col-md-5">
+        <input type="text" name="q" class="form-control form-control-lg" placeholder="Tìm kiếm sản phẩm...">
+      </div>
+      <div class="col-md-2">
+        <select name="category_code" class="form-select form-select-lg">
+          <option value="">Tất cả danh mục</option>
+          {% for cat in categories %}
+          <option value="{{ cat.code }}">{{ cat.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-1">
+        <button type="submit" class="btn btn-danger btn-lg w-100">
+          <i class="fas fa-search"></i>
+        </button>
+      </div>
+    </form>
+  </div>
+</section>
+
+<!-- Categories -->
+<section class="py-5 bg-light">
+  <div class="container">
+    <h2 class="text-center mb-4 fw-bold">Danh mục sản phẩm</h2>
+    <div class="row g-3 justify-content-center">
+      {% set cat_icons = {'TILE_60':'border-all','TILE_80':'expand','TILE_120':'arrows-alt','GRANITE':'mountain','FLOOR':'layer-group','WALL':'border-top-left'} %}
+      {% for cat in categories %}
+      <div class="col-6 col-md-2">
+        <a href="/products?category_code={{ cat.code }}" class="text-decoration-none">
+          <div class="card text-center p-3 h-100 border-0 shadow-sm category-card">
+            <i class="fas fa-th-large fa-2x mb-2 text-danger"></i>
+            <small class="fw-semibold text-dark">{{ cat.name }}</small>
+          </div>
+        </a>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- Featured products -->
+<section class="py-5">
+  <div class="container">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <h2 class="fw-bold mb-0">Sản phẩm nổi bật</h2>
+      <a href="/products" class="btn btn-outline-danger">Xem tất cả <i class="fas fa-arrow-right ms-1"></i></a>
+    </div>
+    <div class="row g-4">
+      {% for p in featured %}
+      <div class="col-6 col-md-3">
+        <div class="card product-card shadow-sm">
+          <a href="/products/{{ p.code }}">
+            <img src="{{ p.image_url or 'https://placehold.co/400x300?text=No+Image' }}"
+                 class="card-img-top" alt="{{ p.name }}">
+          </a>
+          <div class="card-body d-flex flex-column">
+            <small class="text-muted">{{ p.size }} | {{ p.surface }}</small>
+            <h6 class="card-title mt-1 mb-1">
+              <a href="/products/{{ p.code }}" class="text-dark text-decoration-none">{{ p.name }}</a>
+            </h6>
+            <div class="mt-auto d-flex justify-content-between align-items-center">
+              <span class="price-tag">{{ "{:,.0f}".format(p.price) }}đ/m²</span>
+              <form action="/cart/add" method="post">
+                <input type="hidden" name="product_code" value="{{ p.code }}">
+                <button class="btn btn-danger btn-sm">
+                  <i class="fas fa-cart-plus"></i>
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- Features -->
+<section id="features" class="py-5 bg-light">
+  <div class="container">
+    <div class="row g-4 text-center">
+      <div class="col-md-3">
+        <div class="p-4">
+          <i class="fas fa-truck fa-3x text-danger mb-3"></i>
+          <h5>Giao hàng toàn quốc</h5>
+          <p class="text-muted">Vận chuyển nhanh chóng, đóng gói cẩn thận</p>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="p-4">
+          <i class="fas fa-award fa-3x text-danger mb-3"></i>
+          <h5>Chất lượng đảm bảo</h5>
+          <p class="text-muted">Sản phẩm đạt tiêu chuẩn ISO, bảo hành 5 năm</p>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="p-4">
+          <i class="fas fa-headset fa-3x text-danger mb-3"></i>
+          <h5>Hỗ trợ 24/7</h5>
+          <p class="text-muted">Tư vấn miễn phí, hỗ trợ tận nơi</p>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="p-4">
+          <i class="fas fa-sync-alt fa-3x text-danger mb-3"></i>
+          <h5>Đổi trả dễ dàng</h5>
+          <p class="text-muted">Chính sách đổi trả trong 30 ngày</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

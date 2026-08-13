@@ -1,0 +1,124 @@
+{% extends "erp/base.html" %}
+{% block title %}Yêu cầu tăng ca{% endblock %}
+{% block page_title %}Yêu cầu tăng ca{% endblock %}
+
+{% block content %}
+{% if msg == 'submitted' %}
+<div class="alert alert-success py-2 px-3 mb-3 small">
+  <i class="fas fa-check-circle me-1"></i>Đã gửi yêu cầu tăng ca thành công. Chờ trưởng phòng duyệt.
+</div>
+{% endif %}
+{% if msg == 'over_limit_day' %}
+<div class="alert alert-danger py-2 px-3 mb-3 small">
+  <i class="fas fa-exclamation-triangle me-1"></i>Số giờ tăng ca không hợp lệ. Tối đa <strong>4 giờ/ngày</strong> theo pháp luật.
+</div>
+{% endif %}
+{% if msg == 'over_limit_month' %}
+<div class="alert alert-danger py-2 px-3 mb-3 small">
+  <i class="fas fa-exclamation-triangle me-1"></i>Vượt giới hạn <strong>40 giờ/tháng</strong>. Còn lại: {{ request.query_params.get('remaining', '0') }} giờ.
+</div>
+{% endif %}
+{% if msg == 'duplicate' %}
+<div class="alert alert-warning py-2 px-3 mb-3 small">
+  <i class="fas fa-exclamation-circle me-1"></i>Đã có yêu cầu tăng ca cho ngày này rồi.
+</div>
+{% endif %}
+
+<div class="row g-4">
+  <!-- Form gửi yêu cầu -->
+  <div class="col-xl-5">
+    <div class="card border-0 shadow-sm">
+      <div class="card-header fw-bold" style="background:linear-gradient(135deg,#18120E,var(--cr));color:#fff;">
+        <i class="fas fa-clock me-2"></i>Gửi yêu cầu tăng ca
+      </div>
+      <div class="card-body">
+        {% if emp %}
+        <div class="alert py-2 px-3 mb-3"
+             style="background:#FFFBEB;border:1px solid #FDE68A;border-radius:8px;font-size:.78rem;">
+          <i class="fas fa-gavel me-1" style="color:var(--gd);"></i>
+          Theo Bộ luật Lao động: tối đa <strong>4 giờ/ngày</strong>, <strong>40 giờ/tháng</strong>
+        </div>
+        <form method="post" action="/erp/overtime-request">
+          <div class="mb-3">
+            <label class="form-label fw-semibold" style="font-size:.84rem;">
+              Ngày tăng ca <span class="text-danger">*</span>
+            </label>
+            <input type="date" name="overtime_date" class="form-control" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold" style="font-size:.84rem;">
+              Số giờ tăng ca <span class="text-danger">*</span>
+            </label>
+            <input type="number" name="hours" class="form-control" required
+                   min="0.5" max="4" step="0.5" value="1">
+            <div class="form-text" style="font-size:.75rem;">Tối đa 4 giờ/ngày (theo pháp luật)</div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold" style="font-size:.84rem;">Lý do</label>
+            <textarea name="reason" class="form-control" rows="3" placeholder="Lý do tăng ca..."></textarea>
+          </div>
+          <button type="submit" class="btn w-100 fw-bold"
+                  style="background:var(--cr);border-color:var(--cr);color:#fff;">
+            <i class="fas fa-paper-plane me-2"></i>Gửi yêu cầu
+          </button>
+        </form>
+        {% else %}
+        <div class="text-center text-muted py-4">
+          <i class="fas fa-exclamation-circle fa-2x mb-2 d-block opacity-25"></i>
+          Không tìm thấy hồ sơ nhân viên.
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Lịch sử yêu cầu -->
+  <div class="col-xl-7">
+    <div class="card border-0 shadow-sm">
+      <div class="card-header fw-bold d-flex justify-content-between align-items-center">
+        <span><i class="fas fa-history me-2" style="color:var(--gd);"></i>Lịch sử yêu cầu tăng ca</span>
+        <span class="badge" style="background:var(--gd);color:#18120E;">{{ my_requests | length }}</span>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover mb-0 align-middle" style="font-size:.85rem;">
+          <thead class="table-light">
+            <tr>
+              <th class="ps-3">Mã</th>
+              <th>Ngày</th>
+              <th>Số giờ</th>
+              <th>Lý do</th>
+              <th class="text-center">Trạng thái</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in my_requests %}
+            <tr>
+              <td class="ps-3"><code style="font-size:.78rem;">{{ r.request_code }}</code></td>
+              <td>{{ r.overtime_date.strftime('%d/%m/%Y') if r.overtime_date else '—' }}</td>
+              <td class="fw-semibold">{{ r.hours }}h</td>
+              <td class="text-muted" style="max-width:250px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+                {{ r.reason or '—' }}
+              </td>
+              <td class="text-center">
+                {% if r.status == 'approved' %}
+                <span class="badge bg-success">Đã duyệt</span>
+                {% elif r.status == 'rejected' %}
+                <span class="badge bg-danger">Từ chối</span>
+                {% else %}
+                <span class="badge bg-warning text-dark">Chờ duyệt</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+            {% if not my_requests %}
+            <tr>
+              <td colspan="5" class="text-center text-muted py-4">Chưa có yêu cầu tăng ca nào.</td>
+            </tr>
+            {% endif %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

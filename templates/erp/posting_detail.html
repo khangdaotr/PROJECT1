@@ -1,0 +1,195 @@
+{% extends "erp/base.html" %}
+{% block title %}{{ posting.title }}{% endblock %}
+{% block page_title %}Chi tiết tin tuyển dụng{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+
+  <!-- Breadcrumb -->
+  <div class="d-flex align-items-center gap-3 mb-4 flex-wrap">
+    <a href="/erp/recruitment" class="btn btn-outline-secondary btn-sm">
+      <i class="fas fa-arrow-left me-1"></i>Danh sách tin
+    </a>
+    {% if posting.status == 'open' %}
+    <span class="badge bg-success-subtle text-success border border-success-subtle px-3 py-2">
+      <i class="fas fa-circle me-1" style="font-size:.5rem;"></i>Đang mở
+    </span>
+    {% else %}
+    <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle px-3 py-2">
+      <i class="fas fa-circle me-1" style="font-size:.5rem;"></i>Đã đóng
+    </span>
+    {% endif %}
+    {% if can(user.role, 'hr_recruit') or can(user.role, '*') %}
+    <form method="post" action="/erp/recruitment/postings/{{ posting.posting_code }}/toggle" class="ms-auto">
+      <button type="submit" class="btn btn-sm {% if posting.status == 'open' %}btn-outline-warning{% else %}btn-outline-success{% endif %}">
+        {% if posting.status == 'open' %}
+        <i class="fas fa-lock me-1"></i>Đóng tin
+        {% else %}
+        <i class="fas fa-lock-open me-1"></i>Mở lại tin
+        {% endif %}
+      </button>
+    </form>
+    {% endif %}
+  </div>
+
+  <div class="row g-4">
+
+    <!-- LEFT: Thông tin tin đăng -->
+    <div class="col-xl-7">
+
+      <!-- Header card -->
+      <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body px-4 py-4">
+          <h4 class="fw-bold mb-1">{{ posting.title }}</h4>
+          <div class="d-flex flex-wrap gap-3 mt-2 text-muted" style="font-size:.87rem;">
+            {% if posting.department %}
+            <span><i class="fas fa-sitemap me-1 text-primary"></i>{{ posting.department.name }}</span>
+            {% endif %}
+            {% if posting.position %}
+            <span><i class="fas fa-id-badge me-1 text-primary"></i>{{ posting.position.name }}</span>
+            {% endif %}
+            {% if posting.location %}
+            <span><i class="fas fa-map-marker-alt me-1 text-primary"></i>{{ posting.location }}</span>
+            {% endif %}
+            {% if posting.headcount %}
+            <span><i class="fas fa-user-plus me-1 text-primary"></i>{{ posting.headcount }} người</span>
+            {% endif %}
+            {% if posting.salary_range %}
+            <span><i class="fas fa-money-bill-wave me-1 text-primary"></i>{{ posting.salary_range }}</span>
+            {% endif %}
+            {% if posting.deadline %}
+            <span><i class="fas fa-calendar-times me-1 text-primary"></i>Hạn: {{ posting.deadline.strftime('%d/%m/%Y') }}</span>
+            {% endif %}
+            {% if posting.sys_role %}
+            <span><i class="fas fa-shield-alt me-1 text-primary"></i>Role: <code>{{ posting.sys_role }}</code></span>
+            {% endif %}
+          </div>
+          <div class="text-muted mt-2" style="font-size:.8rem;">
+            <i class="fas fa-clock me-1"></i>Đăng ngày {{ posting.created_at.strftime('%d/%m/%Y') if posting.created_at else '—' }}
+          </div>
+        </div>
+      </div>
+
+      <!-- Mô tả công việc -->
+      {% if posting.description %}
+      <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-white border-bottom py-3 px-4">
+          <h6 class="mb-0 fw-bold"><i class="fas fa-align-left text-primary me-2"></i>Mô tả công việc</h6>
+        </div>
+        <div class="card-body px-4 py-3" style="white-space:pre-wrap;font-size:.9rem;line-height:1.8;">{{ posting.description }}</div>
+      </div>
+      {% endif %}
+
+      <!-- Yêu cầu -->
+      {% if posting.requirements %}
+      <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-white border-bottom py-3 px-4">
+          <h6 class="mb-0 fw-bold"><i class="fas fa-check-circle text-warning me-2"></i>Yêu cầu ứng viên</h6>
+        </div>
+        <div class="card-body px-4 py-3" style="white-space:pre-wrap;font-size:.9rem;line-height:1.8;">{{ posting.requirements }}</div>
+      </div>
+      {% endif %}
+
+      <!-- Quyền lợi -->
+      {% if posting.benefits %}
+      <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-white border-bottom py-3 px-4">
+          <h6 class="mb-0 fw-bold"><i class="fas fa-gift text-success me-2"></i>Quyền lợi & Phúc lợi</h6>
+        </div>
+        <div class="card-body px-4 py-3" style="white-space:pre-wrap;font-size:.9rem;line-height:1.8;">{{ posting.benefits }}</div>
+      </div>
+      {% endif %}
+
+    </div>
+
+    <!-- RIGHT: Thống kê + Danh sách ứng viên -->
+    <div class="col-xl-5">
+
+      <!-- Stats -->
+      <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-white border-bottom py-3 px-4">
+          <h6 class="mb-0 fw-bold"><i class="fas fa-chart-bar text-primary me-2"></i>Thống kê hồ sơ</h6>
+        </div>
+        <div class="card-body px-4 py-3">
+          <div class="row g-2 text-center">
+            {% set stat_items = [
+              ('new', 'Mới nộp', 'primary'),
+              ('reviewing', 'Xét duyệt', 'warning'),
+              ('invited', 'Mời PV', 'info'),
+              ('interviewed', 'Đã PV', 'primary'),
+              ('tptc_approved', 'TPTC duyệt', 'success'),
+              ('hired', 'Tuyển dụng', 'success'),
+              ('rejected', 'Từ chối', 'danger'),
+            ] %}
+            {% for key, label, color in stat_items %}
+            <div class="col-4">
+              <div class="p-2 rounded" style="background:#f8f9fa;">
+                <div class="fw-bold fs-5 text-{{ color }}">{{ stats.get(key, 0) }}</div>
+                <div class="text-muted" style="font-size:.72rem;">{{ label }}</div>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+          <div class="mt-3 pt-2 border-top d-flex justify-content-between align-items-center">
+            <span class="text-muted small">Tổng ứng viên</span>
+            <span class="fw-bold fs-5">{{ applications | length }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Danh sách ứng viên -->
+      <div class="card border-0 shadow-sm">
+        <div class="card-header bg-white border-bottom py-3 px-4 d-flex align-items-center justify-content-between">
+          <h6 class="mb-0 fw-bold"><i class="fas fa-users text-primary me-2"></i>Ứng viên</h6>
+          <a href="/erp/recruitment/applications?posting_code={{ posting.posting_code }}"
+             class="btn btn-outline-primary btn-sm px-3">Xem tất cả</a>
+        </div>
+        <div class="card-body p-0">
+          {% if applications %}
+          <ul class="list-group list-group-flush">
+            {% for app in applications[:10] %}
+            <li class="list-group-item px-4 py-3">
+              <a href="/erp/recruitment/applications/{{ app.id }}" class="text-decoration-none">
+                <div class="d-flex align-items-center justify-content-between gap-2">
+                  <div class="d-flex align-items-center gap-2">
+                    <div class="rounded-circle bg-primary bg-opacity-10 d-flex align-items-center justify-content-center flex-shrink-0"
+                         style="width:34px;height:34px;font-size:.85rem;font-weight:700;color:#0d6efd;">
+                      {{ app.full_name[0]|upper if app.full_name else "?" }}
+                    </div>
+                    <div>
+                      <div class="fw-semibold text-dark" style="font-size:.88rem;">{{ app.full_name }}</div>
+                      <div class="text-muted" style="font-size:.75rem;">
+                        {{ app.applied_at.strftime('%d/%m/%Y') if app.applied_at else '—' }}
+                      </div>
+                    </div>
+                  </div>
+                  {% if APP_STATUS_LABELS and app.status in APP_STATUS_LABELS %}
+                  {% set sl = APP_STATUS_LABELS[app.status] %}
+                  <span class="badge bg-{{ sl[1] }}-subtle text-{{ sl[1] }} border border-{{ sl[1] }}-subtle flex-shrink-0"
+                        style="font-size:.72rem;">{{ sl[0] }}</span>
+                  {% endif %}
+                </div>
+              </a>
+            </li>
+            {% endfor %}
+          </ul>
+          {% if applications | length > 10 %}
+          <div class="text-center py-2 border-top">
+            <a href="/erp/recruitment/applications?posting_code={{ posting.posting_code }}" class="small text-primary">
+              +{{ applications|length - 10 }} ứng viên khác
+            </a>
+          </div>
+          {% endif %}
+          {% else %}
+          <div class="text-center py-5 text-muted">
+            <i class="fas fa-user-clock fs-2 mb-2 d-block opacity-25"></i>
+            <p class="mb-0 small">Chưa có ứng viên nào nộp hồ sơ.</p>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+{% endblock %}

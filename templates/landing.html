@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Thắng Cường – Gạch & Đá Granite</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%231a50c8'/><text x='16' y='23' font-size='14' font-weight='bold' text-anchor='middle' fill='white' font-family='Arial'>TC</text></svg>">
+  <style>
+    :root { --tc-red:#dc2626; --tc-dark:#1a1a2e; }
+    body { font-family:'Segoe UI',sans-serif; color:#1a1a2e; }
+
+    /* Navbar */
+    .tc-nav { background:#fff; border-bottom:2px solid var(--tc-red); position:sticky; top:0; z-index:1000; }
+    .tc-nav .navbar-brand { font-weight:800; font-size:1.3rem; color:var(--tc-red) !important; letter-spacing:.5px; }
+    .tc-nav .nav-link { font-weight:500; color:#333 !important; }
+    .tc-nav .nav-link:hover { color:var(--tc-red) !important; }
+    .tc-nav .nav-link.active { color:var(--tc-red) !important; }
+
+    /* Hero */
+    .hero {
+      background:linear-gradient(135deg,#1a1a2e 0%,#2d2d5e 50%,#1a3a6e 100%);
+      padding:90px 0 80px; color:#fff; position:relative; overflow:hidden;
+    }
+    .hero::before {
+      content:''; position:absolute; inset:0;
+      background:url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.03'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+    }
+    .hero h1 { font-size:3rem; font-weight:800; line-height:1.2; }
+    .hero h1 span { color:#f87171; }
+    .hero p { font-size:1.15rem; opacity:.85; max-width:560px; }
+
+    /* CTA cards */
+    .cta-card {
+      border-radius:1.2rem; border:none; transition:transform .25s, box-shadow .25s;
+      cursor:pointer; text-decoration:none !important;
+    }
+    .cta-card:hover { transform:translateY(-8px); box-shadow:0 20px 40px rgba(0,0,0,.15) !important; }
+
+    /* Section */
+    .section-title { font-size:1.8rem; font-weight:800; position:relative; display:inline-block; }
+    .section-title::after {
+      content:''; display:block; width:48px; height:4px;
+      background:var(--tc-red); border-radius:2px; margin-top:6px;
+    }
+
+    /* Product card */
+    .product-preview {
+      border:none; border-radius:.9rem; overflow:hidden;
+      transition:transform .2s, box-shadow .2s;
+    }
+    .product-preview:hover { transform:translateY(-4px); box-shadow:0 12px 28px rgba(0,0,0,.12) !important; }
+    .product-preview img { height:190px; object-fit:cover; background:#f0f0f0; }
+    .product-preview .card-body { padding:14px 16px; }
+
+    /* Stats */
+    .stat-item { text-align:center; padding:24px 16px; }
+    .stat-num { font-size:2.4rem; font-weight:800; color:var(--tc-red); line-height:1; }
+
+    /* Footer */
+    footer { background:var(--tc-dark); color:rgba(255,255,255,.7); padding:48px 0 24px; }
+    footer a { color:rgba(255,255,255,.55); text-decoration:none; }
+    footer a:hover { color:#fff; }
+  </style>
+</head>
+<body>
+
+<!-- Navbar -->
+<nav class="tc-nav navbar navbar-expand-lg">
+  <div class="container">
+    <a class="navbar-brand" href="/">
+      <i class="fas fa-th-large me-2"></i>THẮNG CƯỜNG
+    </a>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navLanding">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="navLanding">
+      <ul class="navbar-nav me-auto gap-1">
+        <li class="nav-item"><a class="nav-link active" href="#ve-chung-toi">Về chúng tôi</a></li>
+        <li class="nav-item"><a class="nav-link" href="#san-pham">Sản phẩm</a></li>
+        <li class="nav-item"><a class="nav-link" href="#lien-he">Liên hệ</a></li>
+      </ul>
+      <div class="d-flex gap-2">
+        <a href="/tuyen-dung" class="btn btn-outline-success btn-sm px-3">
+          <i class="fas fa-briefcase me-1"></i>Tuyển dụng
+        </a>
+        <a href="/products" class="btn btn-danger btn-sm px-3">
+          <i class="fas fa-shopping-bag me-1"></i>Đặt hàng online
+        </a>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<!-- Hero -->
+<section class="hero">
+  <div class="container position-relative">
+    <div class="row align-items-center">
+      <div class="col-lg-7">
+        <h1>Gạch & Đá Granite<br><span>Thắng Cường</span></h1>
+        <p class="mt-3 mb-4">
+          Hơn 20 năm kinh nghiệm cung cấp vật liệu xây dựng cao cấp.
+          Chất lượng đảm bảo – Mẫu mã đa dạng – Giao hàng toàn quốc.
+        </p>
+        <div class="d-flex gap-3 flex-wrap">
+          <a href="/products" class="btn btn-danger btn-lg px-5">
+            <i class="fas fa-shopping-bag me-2"></i>Mua hàng ngay
+          </a>
+          <a href="#san-pham" class="btn btn-outline-light btn-lg px-4">
+            <i class="fas fa-eye me-2"></i>Xem sản phẩm
+          </a>
+        </div>
+      </div>
+      <div class="col-lg-5 d-none d-lg-flex justify-content-end pe-4 mt-4 mt-lg-0">
+        <div class="row g-2" style="max-width:320px;">
+          {% for p in featured[:4] %}
+          <div class="col-6">
+            <div class="rounded-3 overflow-hidden shadow" style="height:130px;background:#334;">
+              {% if p.image_url %}
+              <img src="{{ p.image_url }}" class="w-100 h-100" style="object-fit:cover;opacity:.85;">
+              {% else %}
+              <div class="w-100 h-100 d-flex align-items-center justify-content-center text-white opacity-50" style="font-size:.7rem;font-weight:700;">{{ p.code }}</div>
+              {% endif %}
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Stats -->
+<section class="py-4 bg-white border-bottom">
+  <div class="container">
+    <div class="row g-0 text-center">
+      <div class="col-6 col-md-3 border-end">
+        <div class="stat-item">
+          <div class="stat-num">20+</div>
+          <div class="text-muted small mt-1">Năm kinh nghiệm</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3 border-end">
+        <div class="stat-item">
+          <div class="stat-num">500+</div>
+          <div class="text-muted small mt-1">Mẫu sản phẩm</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3 border-end">
+        <div class="stat-item">
+          <div class="stat-num">10K+</div>
+          <div class="text-muted small mt-1">Khách hàng tin dùng</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="stat-item">
+          <div class="stat-num">34</div>
+          <div class="text-muted small mt-1">Tỉnh thành phân phối</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 2 luồng chính -->
+<section class="py-5" style="background:#f8f9fa;" id="ve-chung-toi">
+  <div class="container">
+    <div class="row g-4 justify-content-center">
+      <div class="col-md-5">
+        <a href="/products" class="cta-card card shadow-sm d-block p-5 text-center h-100">
+          <div class="d-inline-flex align-items-center justify-content-center rounded-circle mb-4"
+               style="width:80px;height:80px;background:linear-gradient(135deg,#dc2626,#b91c1c);">
+            <i class="fas fa-shopping-bag fa-2x text-white"></i>
+          </div>
+          <h4 class="fw-bold text-dark mb-2">Mua hàng online</h4>
+          <p class="text-muted mb-4">Đặt hàng gạch & đá granite trực tuyến. Thanh toán an toàn, giao hàng tận công trình.</p>
+          <span class="btn btn-danger px-5">
+            <i class="fas fa-arrow-right me-2"></i>Đặt hàng ngay
+          </span>
+        </a>
+      </div>
+      <div class="col-md-5">
+        <a href="/tuyen-dung" class="cta-card card shadow-sm d-block p-5 text-center h-100">
+          <div class="d-inline-flex align-items-center justify-content-center rounded-circle mb-4"
+               style="width:80px;height:80px;background:linear-gradient(135deg,#16a34a,#15803d);">
+            <i class="fas fa-briefcase fa-2x text-white"></i>
+          </div>
+          <h4 class="fw-bold text-dark mb-2">Cơ hội việc làm</h4>
+          <p class="text-muted mb-4">Gia nhập đội ngũ Thắng Cường. Xem các vị trí tuyển dụng và nộp hồ sơ trực tuyến.</p>
+          <span class="btn btn-success px-5">
+            <i class="fas fa-paper-plane me-2"></i>Xem tuyển dụng
+          </span>
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Danh muc san pham -->
+<section class="py-5" id="san-pham">
+  <div class="container">
+    <div class="mb-4"><span class="section-title">Danh mục sản phẩm</span></div>
+    <div class="row g-3 mb-5">
+      {% for cat in categories %}
+      <div class="col-6 col-md-2">
+        <a href="/products?category_code={{ cat.code }}" class="text-decoration-none">
+          <div class="card border-0 shadow-sm text-center p-3 h-100"
+               style="border-radius:.9rem;transition:transform .2s;"
+               onmouseover="this.style.transform='translateY(-3px)'"
+               onmouseout="this.style.transform='none'">
+            <i class="fas fa-th-large fa-2x mb-2 text-danger"></i>
+            <div class="fw-semibold text-dark" style="font-size:.85rem;">{{ cat.name }}</div>
+          </div>
+        </a>
+      </div>
+      {% endfor %}
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <span class="section-title" style="font-size:1.5rem;">Sản phẩm tiêu biểu</span>
+      <a href="/products" class="btn btn-outline-danger">Xem tất cả <i class="fas fa-arrow-right ms-1"></i></a>
+    </div>
+    <div class="row g-4">
+      {% for p in featured %}
+      <div class="col-6 col-md-3">
+        <a href="/products/{{ p.code }}" class="text-decoration-none">
+          <div class="card product-preview shadow-sm h-100">
+            <img src="{{ p.image_url or '' }}" class="card-img-top"
+                 onerror="this.style.display='none';this.nextElementSibling.style.display='flex';"
+                 style="height:190px;object-fit:cover;">
+            <div class="d-none align-items-center justify-content-center bg-light text-muted fw-bold"
+                 style="height:190px;font-size:.85rem;">{{ p.code }}</div>
+            <div class="card-body">
+              <div class="text-muted mb-1" style="font-size:.75rem;">{{ p.size }} | {{ p.surface }}</div>
+              <div class="fw-semibold text-dark mb-2" style="font-size:.9rem;">{{ p.name }}</div>
+              <div class="fw-bold text-danger">{{ "{:,.0f}".format(p.price) }}đ/m²</div>
+            </div>
+          </div>
+        </a>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- Cam ket -->
+<section class="py-5 bg-light">
+  <div class="container">
+    <div class="row g-4 text-center">
+      <div class="col-md-3">
+        <i class="fas fa-truck fa-3x text-danger mb-3"></i>
+        <h5 class="fw-bold">Giao hàng toàn quốc</h5>
+        <p class="text-muted small">Vận chuyển nhanh chóng, đóng gói cẩn thận tới tận công trình</p>
+      </div>
+      <div class="col-md-3">
+        <i class="fas fa-award fa-3x text-danger mb-3"></i>
+        <h5 class="fw-bold">Chất lượng đảm bảo</h5>
+        <p class="text-muted small">Đạt tiêu chuẩn ISO, kiểm định chặt chẽ, bảo hành 5 năm</p>
+      </div>
+      <div class="col-md-3">
+        <i class="fas fa-headset fa-3x text-danger mb-3"></i>
+        <h5 class="fw-bold">Hỗ trợ 24/7</h5>
+        <p class="text-muted small">Tư vấn miễn phí qua điện thoại, Zalo và tại showroom</p>
+      </div>
+      <div class="col-md-3">
+        <i class="fas fa-sync-alt fa-3x text-danger mb-3"></i>
+        <h5 class="fw-bold">Đổi trả dễ dàng</h5>
+        <p class="text-muted small">Chính sách đổi trả linh hoạt trong 30 ngày nếu lỗi sản xuất</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Lien he -->
+<section class="py-5" id="lien-he">
+  <div class="container">
+    <div class="row g-5 align-items-center">
+      <div class="col-md-6">
+        <span class="section-title mb-4 d-block">Liên hệ với chúng tôi</span>
+        <div class="d-flex gap-3 mb-3">
+          <div class="d-flex align-items-center justify-content-center rounded-circle bg-danger text-white flex-shrink-0"
+               style="width:44px;height:44px;">
+            <i class="fas fa-map-marker-alt"></i>
+          </div>
+          <div>
+            <div class="fw-semibold">Địa chỉ nhà máy</div>
+            <div class="text-muted">Lô B, D, F, Khu công nghiệp Bạch Hạc, phường Bạch Hạc, TP Việt Trì, tỉnh Phú Thọ, Việt Nam</div>
+          </div>
+        </div>
+        <div class="d-flex gap-3 mb-3">
+          <div class="d-flex align-items-center justify-content-center rounded-circle bg-danger text-white flex-shrink-0"
+               style="width:44px;height:44px;">
+            <i class="fas fa-phone"></i>
+          </div>
+          <div>
+            <div class="fw-semibold">Điện thoại</div>
+            <div class="text-muted">0210.3861.090</div>
+          </div>
+        </div>
+        <div class="d-flex gap-3 mb-3">
+          <div class="d-flex align-items-center justify-content-center rounded-circle bg-danger text-white flex-shrink-0"
+               style="width:44px;height:44px;">
+            <i class="fas fa-envelope"></i>
+          </div>
+          <div>
+            <div class="fw-semibold">Email</div>
+            <div class="text-muted">thangcuongpt@gmail.com</div>
+          </div>
+        </div>
+        <div class="d-flex gap-3">
+          <div class="d-flex align-items-center justify-content-center rounded-circle bg-danger text-white flex-shrink-0"
+               style="width:44px;height:44px;">
+            <i class="fas fa-clock"></i>
+          </div>
+          <div>
+            <div class="fw-semibold">Giờ làm việc</div>
+            <div class="text-muted">Thứ 2 – Thứ 7: 7:30 – 17:30</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-6">
+        <div class="card border-0 shadow-sm p-4" style="border-radius:1rem;">
+          <h5 class="fw-bold mb-4">Gửi yêu cầu tư vấn</h5>
+          <div class="mb-3">
+            <input type="text" class="form-control" placeholder="Họ và tên">
+          </div>
+          <div class="mb-3">
+            <input type="tel" class="form-control" placeholder="Số điện thoại">
+          </div>
+          <div class="mb-3">
+            <textarea class="form-control" rows="3" placeholder="Nội dung cần tư vấn..."></textarea>
+          </div>
+          <button class="btn btn-danger w-100">
+            <i class="fas fa-paper-plane me-2"></i>Gửi yêu cầu
+          </button>
+          <p class="text-muted text-center mt-2 mb-0" style="font-size:.8rem;">
+            Chúng tôi sẽ phản hồi trong vòng 2 giờ làm việc
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Footer -->
+<footer>
+  <div class="container">
+    <div class="row g-4">
+      <div class="col-md-4">
+        <div class="text-white fw-bold fs-5 mb-3"><i class="fas fa-th-large me-2 text-danger"></i>THẮNG CƯỜNG</div>
+        <p style="font-size:.9rem;">Công ty Cổ phần Vật liệu Xây dựng Thắng Cường.<br>Chuyên cung cấp gạch lát nền, gạch ốp tường và đá granite cao cấp.</p>
+      </div>
+      <div class="col-md-4">
+        <div class="text-white fw-semibold mb-3">Sản phẩm</div>
+        <ul class="list-unstyled" style="font-size:.9rem;">
+          <li class="mb-1"><a href="/products?category_code=TILE_60">Gạch 60x60</a></li>
+          <li class="mb-1"><a href="/products?category_code=TILE_80">Gạch 80x80</a></li>
+          <li class="mb-1"><a href="/products?category_code=TILE_120">Gạch 120x120</a></li>
+          <li class="mb-1"><a href="/products?category_code=GRANITE">Đá Granite</a></li>
+        </ul>
+      </div>
+      <div class="col-md-4">
+        <div class="text-white fw-semibold mb-3">Dịch vụ</div>
+        <ul class="list-unstyled" style="font-size:.9rem;">
+          <li class="mb-1"><a href="/products"><i class="fas fa-shopping-bag me-1"></i>Mua hàng online</a></li>
+          <li class="mb-1"><a href="/tuyen-dung"><i class="fas fa-briefcase me-1"></i>Tuyển dụng</a></li>
+          <li class="mb-1"><a href="#lien-he"><i class="fas fa-headset me-1"></i>Tư vấn miễn phí</a></li>
+        </ul>
+      </div>
+    </div>
+    <hr style="border-color:rgba(255,255,255,.12);" class="mt-3">
+    <p class="text-center mb-0" style="font-size:.82rem;">© 2024 Công ty Cổ phần Vật liệu Xây dựng Thắng Cường. All rights reserved.</p>
+  </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+<!-- ═══ CHATBOT WIDGET ═══ -->
+{% include "partials/chatbot_widget.html" %}
+</body>
+</html>

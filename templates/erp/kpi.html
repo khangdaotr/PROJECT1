@@ -1,0 +1,273 @@
+{% extends "erp/base.html" %}
+{% block title %}KPI{% endblock %}
+{% block page_title %}Đánh giá KPI{% endblock %}
+
+{% block content %}
+{% if msg %}<div class="alert alert-success alert-dismissible fade show py-2"><i class="fas fa-check-circle me-2"></i>Đã lưu thành công. <button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>{% endif %}
+
+<!-- Tabs -->
+<ul class="nav nav-tabs mb-4">
+  <li class="nav-item">
+    <a class="nav-link {% if tab=='periods' or not period %}active{% endif %}" href="/erp/kpi?tab=periods">
+      <i class="fas fa-calendar-alt me-1"></i>Kỳ đánh giá
+    </a>
+  </li>
+  <li class="nav-item">
+    <a class="nav-link {% if tab=='criteria' %}active{% endif %}" href="/erp/kpi?tab=criteria">
+      <i class="fas fa-clipboard-list me-1"></i>Tiêu chí
+    </a>
+  </li>
+  {% if period %}
+  <li class="nav-item">
+    <a class="nav-link active" href="#">
+      <i class="fas fa-chart-bar me-1"></i>Kết quả – {{ period.period_code }}
+    </a>
+  </li>
+  {% endif %}
+</ul>
+
+<!-- Tab: Kỳ đánh giá -->
+{% if (tab == 'periods' or not period) and tab != 'criteria' %}
+<div class="row g-4">
+  <div class="col-md-4">
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white fw-bold"><i class="fas fa-plus me-2 text-success"></i>Tạo kỳ đánh giá mới</div>
+      <div class="card-body">
+        <form action="/erp/kpi/period/add" method="post">
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Tháng</label>
+            <select name="period_month" class="form-select">
+              {% for m in range(1, 13) %}
+              <option value="{{ m }}" {% if m == today.month %}selected{% endif %}>Tháng {{ m }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Năm</label>
+            <input type="number" name="period_year" class="form-control" value="{{ today.year }}">
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Tên kỳ (tuỳ chọn)</label>
+            <input type="text" name="name" class="form-control" placeholder="VD: KPI Q2/2026">
+          </div>
+          <button type="submit" class="btn btn-success w-100"><i class="fas fa-save me-1"></i>Tạo kỳ đánh giá</button>
+        </form>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-8">
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white fw-bold"><i class="fas fa-calendar-alt me-2"></i>Danh sách kỳ đánh giá</div>
+      <div class="table-responsive">
+        <table class="table table-hover mb-0 align-middle" style="font-size:.85rem;">
+          <thead class="table-light">
+            <tr><th class="ps-3">Mã kỳ</th><th>Tên</th><th>Tháng/Năm</th><th>Trạng thái</th><th></th></tr>
+          </thead>
+          <tbody>
+            {% for p in periods %}
+            <tr>
+              <td class="ps-3"><code style="color:var(--cr);">{{ p.period_code }}</code></td>
+              <td>{{ p.name or '—' }}</td>
+              <td>{{ p.period_month }}/{{ p.period_year }}</td>
+              <td>
+                {% if p.status == 'active' %}<span class="badge bg-success">Đang mở</span>
+                {% else %}<span class="badge bg-secondary">Đã đóng</span>{% endif %}
+              </td>
+              <td>
+                <a href="/erp/kpi/{{ p.period_code }}" class="btn btn-sm btn-outline-primary px-2">
+                  <i class="fas fa-chart-bar me-1"></i>Xem kết quả
+                </a>
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="5" class="text-center text-muted py-5">
+              <i class="fas fa-calendar-times fa-2x d-block mb-2 opacity-25"></i>Chưa có kỳ đánh giá nào
+            </td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<!-- Tab: Tiêu chí -->
+{% if tab == 'criteria' %}
+<div class="row g-4">
+  <div class="col-md-5">
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white fw-bold"><i class="fas fa-plus me-2 text-success"></i>Thêm / Cập nhật tiêu chí</div>
+      <div class="card-body">
+        <form action="/erp/kpi/criteria/save" method="post">
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Vị trí / Chức vụ <span class="text-danger">*</span></label>
+            <select name="position_code" class="form-select" required>
+              <option value="">-- Chọn vị trí --</option>
+              {% for pos in positions %}
+              <option value="{{ pos.code }}">{{ pos.code }} – {{ pos.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Tên tiêu chí <span class="text-danger">*</span></label>
+            <input type="text" name="criteria_name" class="form-control" required placeholder="VD: Doanh số, Chuyên cần...">
+          </div>
+          <div class="row g-2 mb-3">
+            <div class="col-6">
+              <label class="form-label fw-semibold">Trọng số (%)</label>
+              <input type="number" name="weight" class="form-control" value="20" min="1" max="100" step="1">
+            </div>
+            <div class="col-6">
+              <label class="form-label fw-semibold">Điểm tối đa</label>
+              <input type="number" name="max_score" class="form-control" value="100" min="1">
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Mô tả</label>
+            <textarea name="description" class="form-control form-control-sm" rows="2"></textarea>
+          </div>
+          <button type="submit" class="btn btn-success w-100"><i class="fas fa-save me-1"></i>Lưu tiêu chí</button>
+        </form>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-7">
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white fw-bold"><i class="fas fa-clipboard-list me-2"></i>Danh sách tiêu chí</div>
+      <div class="table-responsive" style="max-height:450px;overflow-y:auto;">
+        <table class="table table-hover table-sm mb-0" style="font-size:.83rem;">
+          <thead class="table-light">
+            <tr><th class="ps-3">Vị trí</th><th>Tiêu chí</th><th class="text-center">Trọng số</th><th class="text-center">Điểm max</th><th></th></tr>
+          </thead>
+          <tbody>
+            {% for c in criteria_list %}
+            <tr>
+              <td class="ps-3"><span class="badge bg-light text-dark border">{{ c.position_code }}</span></td>
+              <td class="fw-semibold">{{ c.criteria_name }}</td>
+              <td class="text-center">{{ c.weight }}%</td>
+              <td class="text-center">{{ c.max_score|int }}</td>
+              <td>
+                <form action="/erp/kpi/criteria/delete" method="post" onsubmit="return confirm('Xoá tiêu chí này?')">
+                  <input type="hidden" name="position_code" value="{{ c.position_code }}">
+                  <input type="hidden" name="criteria_name" value="{{ c.criteria_name }}">
+                  <button class="btn btn-xs btn-outline-danger px-1 py-0" style="font-size:.72rem;">Xoá</button>
+                </form>
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="5" class="text-center text-muted py-4">Chưa có tiêu chí nào</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<!-- Tab: Kết quả đánh giá -->
+{% if period %}
+<div class="d-flex align-items-center gap-3 mb-3">
+  <a href="/erp/kpi" class="btn btn-sm btn-outline-secondary"><i class="fas fa-arrow-left me-1"></i>Danh sách kỳ</a>
+  <h5 class="mb-0 fw-bold" style="color:var(--gd);">{{ period.name or period.period_code }}</h5>
+  <span class="badge {% if period.status=='active' %}bg-success{% else %}bg-secondary{% endif %}">
+    {{ 'Đang mở' if period.status=='active' else 'Đã đóng' }}
+  </span>
+</div>
+
+{% if not criteria_list %}
+<div class="alert alert-warning">
+  <i class="fas fa-exclamation-triangle me-2"></i>Chưa có tiêu chí KPI nào.
+  <a href="/erp/kpi?tab=criteria" class="alert-link">Thêm tiêu chí ngay</a>
+</div>
+{% endif %}
+
+{% for emp in employees %}
+{% set emp_criteria = criteria_list | selectattr('position_code', 'equalto', emp.position_code) | list if emp.position_code else [] %}
+{% if emp_criteria %}
+<div class="card border-0 shadow-sm mb-3">
+  <div class="card-header bg-white py-2 px-4 d-flex align-items-center gap-2">
+    <strong>{{ emp.full_name }}</strong>
+    <span class="text-muted small">{{ emp.code }}</span>
+    {% if emp.position %}<span class="badge bg-light text-dark border">{{ emp.position.name }}</span>{% endif %}
+  </div>
+  <div class="table-responsive">
+    <table class="table table-sm mb-0" style="font-size:.83rem;">
+      <thead class="table-light">
+        <tr>
+          <th class="ps-3">Tiêu chí</th>
+          <th class="text-center">Trọng số</th>
+          <th class="text-center">Tự đánh giá</th>
+          <th class="text-center">Điểm quản lý</th>
+          <th class="text-center">Thao tác</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in emp_criteria %}
+        {% set res = result_map.get((emp.code, c.position_code, c.criteria_name)) %}
+        {% set se = self_map.get((emp.code, c.position_code, c.criteria_name)) %}
+        <tr>
+          <td class="ps-3">{{ c.criteria_name }}</td>
+          <td class="text-center text-muted">{{ c.weight }}%</td>
+          <td class="text-center">
+            {% if se %}<span class="fw-semibold text-primary">{{ se.self_score|int }}/{{ c.max_score|int }}</span>
+            {% else %}<span class="text-muted">—</span>{% endif %}
+          </td>
+          <td class="text-center">
+            {% if res %}<span class="fw-semibold text-success">{{ res.score|int }}/{{ c.max_score|int }}</span>
+            {% else %}<span class="text-muted">—</span>{% endif %}
+          </td>
+          <td class="text-center">
+            <button class="btn btn-xs btn-outline-primary px-2 py-0" style="font-size:.72rem;"
+                    data-bs-toggle="modal" data-bs-target="#evalModal{{ loop.index }}_{{ emp.code | replace('-','') }}">
+              Đánh giá
+            </button>
+          </td>
+        </tr>
+        <!-- Eval Modal -->
+        <div class="modal fade" id="evalModal{{ loop.index }}_{{ emp.code | replace('-','') }}" tabindex="-1">
+          <div class="modal-dialog modal-dialog-centered" style="max-width:400px;">
+            <div class="modal-content">
+              <form action="/erp/kpi/{{ period.period_code }}/evaluate" method="post">
+                <input type="hidden" name="employee_code" value="{{ emp.code }}">
+                <input type="hidden" name="position_code" value="{{ c.position_code }}">
+                <input type="hidden" name="criteria_name" value="{{ c.criteria_name }}">
+                <div class="modal-header">
+                  <h6 class="modal-title fw-bold">{{ c.criteria_name }}</h6>
+                  <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                  <div class="mb-3">
+                    <label class="form-label fw-semibold">Điểm (tối đa {{ c.max_score|int }})</label>
+                    <input type="number" name="score" class="form-control"
+                           value="{{ res.score if res else '' }}"
+                           min="0" max="{{ c.max_score }}" step="0.5" required>
+                  </div>
+                  <div class="mb-2">
+                    <label class="form-label fw-semibold">Nhận xét</label>
+                    <textarea name="comment" class="form-control form-control-sm" rows="2">{{ res.comment if res else '' }}</textarea>
+                  </div>
+                </div>
+                <div class="modal-footer">
+                  <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Huỷ</button>
+                  <button type="submit" class="btn btn-success btn-sm px-4"><i class="fas fa-save me-1"></i>Lưu</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+{% endfor %}
+
+{% if not employees %}
+<div class="alert alert-info">Chưa có nhân viên đang làm việc.</div>
+{% endif %}
+{% endif %}
+
+{% endblock %}

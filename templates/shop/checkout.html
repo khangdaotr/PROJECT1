@@ -1,0 +1,203 @@
+{% extends "base.html" %}
+{% block title %}Đặt hàng{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <h2 class="fw-bold mb-4"><i class="fas fa-credit-card me-2 text-danger"></i>Đặt hàng</h2>
+
+  <!-- Steps -->
+  <div class="d-flex align-items-center gap-3 mb-5">
+    <span class="checkout-step done">1</span>
+    <span class="text-muted">Giỏ hàng</span>
+    <i class="fas fa-chevron-right text-muted"></i>
+    <span class="checkout-step active">2</span>
+    <span class="fw-semibold">Thông tin đặt hàng</span>
+    <i class="fas fa-chevron-right text-muted"></i>
+    <span class="checkout-step inactive">3</span>
+    <span class="text-muted">Xác nhận</span>
+  </div>
+
+  <form action="/checkout" method="post">
+  <div class="row g-4">
+    <!-- Customer info -->
+    <div class="col-md-7">
+      <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body">
+          <h5 class="fw-bold mb-4"><i class="fas fa-user me-2"></i>Thông tin giao hàng</h5>
+          <div class="mb-3">
+            <label class="form-label">Họ và tên <span class="text-danger">*</span></label>
+            <input type="text" name="customer_name" class="form-control"
+                   value="{{ user.full_name if user else '' }}" required>
+          </div>
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label">Số điện thoại <span class="text-danger">*</span></label>
+              <input type="tel" name="customer_phone" class="form-control"
+                     value="{{ user.phone if user else '' }}" required
+                     placeholder="0912 345 678">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Email</label>
+              <input type="email" class="form-control"
+                     value="{{ user.email if user else '' }}" disabled>
+            </div>
+          </div>
+          <div class="mt-3">
+            <label class="form-label">Địa chỉ giao hàng <span class="text-danger">*</span></label>
+            <textarea name="customer_address" class="form-control" rows="3"
+                      required placeholder="Số nhà, đường, phường/xã, quận/huyện, tỉnh/thành phố"></textarea>
+          </div>
+          <div class="mt-3">
+            <label class="form-label">Ghi chú đơn hàng</label>
+            <textarea name="note" class="form-control" rows="2" placeholder="Ghi chú về đơn hàng, ví dụ: thời gian hay chỉ dẫn địa điểm giao hàng..."></textarea>
+          </div>
+        </div>
+      </div>
+
+      <!-- Payment method -->
+      <div class="card border-0 shadow-sm">
+        <div class="card-body">
+          <h5 class="fw-bold mb-4"><i class="fas fa-wallet me-2"></i>Phương thức thanh toán</h5>
+          <div class="row g-3">
+            <div class="col-md-4">
+              <input type="radio" class="btn-check" name="payment_method" id="pmCod" value="cod" checked>
+              <label class="btn btn-outline-secondary w-100 text-start p-3" for="pmCod">
+                <i class="fas fa-money-bill-wave fa-2x d-block mb-2 text-success"></i>
+                <strong>Trả tiền mặt</strong>
+                <small class="d-block text-muted">Thanh toán khi nhận hàng (COD)</small>
+              </label>
+            </div>
+            <div class="col-md-4">
+              <input type="radio" class="btn-check" name="payment_method" id="pmTransfer" value="transfer">
+              <label class="btn btn-outline-secondary w-100 text-start p-3" for="pmTransfer">
+                <i class="fas fa-university fa-2x d-block mb-2 text-primary"></i>
+                <strong>Chuyển khoản</strong>
+                <small class="d-block text-muted">Chuyển khoản ngân hàng</small>
+              </label>
+            </div>
+            <div class="col-md-4">
+              <input type="radio" class="btn-check" name="payment_method" id="pmOnline" value="online">
+              <label class="btn btn-outline-secondary w-100 text-start p-3" for="pmOnline">
+                <i class="fas fa-credit-card fa-2x d-block mb-2 text-danger"></i>
+                <strong>Thanh toán online</strong>
+                <small class="d-block text-muted">Ví điện tử / thẻ ngân hàng</small>
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Order summary -->
+    <div class="col-md-5">
+      <div class="card border-0 shadow-sm sticky-top" style="top: 80px;">
+        <div class="card-body">
+          <h5 class="fw-bold mb-4">Đơn hàng của bạn</h5>
+          <div class="table-responsive">
+            <table class="table table-sm">
+              <thead class="table-light">
+                <tr><th>Sản phẩm</th><th class="text-end">Thành tiền</th></tr>
+              </thead>
+              <tbody>
+                {% for item in cart %}
+                <tr>
+                  <td>
+                    <small>{{ item.name }}</small>
+                    <br><small class="text-muted">x{{ item.qty }}</small>
+                  </td>
+                  <td class="text-end"><small>{{ "{:,.0f}".format(item.qty * item.price) }}đ</small></td>
+                </tr>
+                {% endfor %}
+              </tbody>
+              <tfoot>
+                <tr>
+                  <td class="text-muted">Tạm tính</td>
+                  <td class="text-end">{{ "{:,.0f}".format(total) }}đ</td>
+                </tr>
+                <tr id="discountRow" style="display:none;">
+                  <td class="text-success"><i class="fas fa-tag me-1"></i>Giảm giá</td>
+                  <td class="text-end text-success" id="discountAmountCell">−0đ</td>
+                </tr>
+                <tr>
+                  <th>Tổng thanh toán</th>
+                  <th class="text-end text-danger fs-5" id="finalTotalCell">{{ "{:,.0f}".format(total) }}đ</th>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+
+          <!-- Mã giảm giá -->
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">Mã giảm giá</label>
+            <div class="input-group">
+              <input type="text" id="discountCodeInput" class="form-control form-control-sm text-uppercase"
+                     placeholder="Nhập mã..." autocomplete="off" oninput="this.value=this.value.toUpperCase()">
+              <button type="button" class="btn btn-sm btn-outline-danger" onclick="applyDiscount()">Áp dụng</button>
+            </div>
+            <div id="discountMsg" class="mt-1" style="font-size:.8rem;"></div>
+          </div>
+
+          <!-- Hidden inputs for form submission -->
+          <input type="hidden" name="discount_code" id="discountCodeHidden" value="">
+
+          <button type="submit" class="btn btn-danger w-100 btn-lg mt-2">
+            <i class="fas fa-check-circle me-2"></i>Đặt hàng ngay
+          </button>
+          <a href="/cart" class="btn btn-outline-secondary w-100 mt-2">
+            <i class="fas fa-arrow-left me-2"></i>Quay lại giỏ hàng
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+  </form>
+</div>
+
+{% block extra_scripts %}
+<script>
+const SUBTOTAL = {{ total }};
+
+function fmtMoney(n) {
+  return n.toLocaleString('vi-VN') + 'đ';
+}
+
+function applyDiscount() {
+  const code = document.getElementById('discountCodeInput').value.trim();
+  const msgEl = document.getElementById('discountMsg');
+  if (!code) {
+    clearDiscount();
+    return;
+  }
+  msgEl.innerHTML = '<span class="text-muted">Đang kiểm tra...</span>';
+
+  fetch('/api/discount/validate?code=' + encodeURIComponent(code) + '&total=' + SUBTOTAL)
+    .then(r => r.json())
+    .then(data => {
+      if (data.valid) {
+        document.getElementById('discountRow').style.display = '';
+        document.getElementById('discountAmountCell').textContent = '−' + fmtMoney(data.discount_amount);
+        document.getElementById('finalTotalCell').textContent = fmtMoney(data.final_total);
+        document.getElementById('discountCodeHidden').value = code;
+        msgEl.innerHTML = '<span class="text-success"><i class="fas fa-check-circle me-1"></i>' + data.message + '</span>';
+      } else {
+        clearDiscount();
+        msgEl.innerHTML = '<span class="text-danger"><i class="fas fa-times-circle me-1"></i>' + data.message + '</span>';
+      }
+    })
+    .catch(() => {
+      msgEl.innerHTML = '<span class="text-danger">Lỗi kết nối. Vui lòng thử lại.</span>';
+    });
+}
+
+function clearDiscount() {
+  document.getElementById('discountRow').style.display = 'none';
+  document.getElementById('finalTotalCell').textContent = fmtMoney(SUBTOTAL);
+  document.getElementById('discountCodeHidden').value = '';
+}
+
+document.getElementById('discountCodeInput').addEventListener('keydown', function(e) {
+  if (e.key === 'Enter') { e.preventDefault(); applyDiscount(); }
+});
+</script>
+{% endblock %}
+{% endblock %}

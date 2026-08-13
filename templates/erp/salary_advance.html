@@ -1,0 +1,131 @@
+{% extends "erp/base.html" %}
+{% block title %}Ứng lương{% endblock %}
+{% block page_title %}Quản lý Ứng lương{% endblock %}
+
+{% block content %}
+{% if msg == 'submitted' %}<div class="alert alert-success alert-dismissible fade show py-2"><i class="fas fa-check-circle me-2"></i>Đã gửi đơn ứng lương. <button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>{% endif %}
+{% if msg == 'approved' %}<div class="alert alert-success alert-dismissible fade show py-2"><i class="fas fa-check-circle me-2"></i>Đã duyệt — chi phí đã ghi vào sổ. <button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>{% endif %}
+{% if msg == 'rejected' %}<div class="alert alert-warning alert-dismissible fade show py-2"><i class="fas fa-times-circle me-2"></i>Đã từ chối đơn. <button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>{% endif %}
+
+<div class="row g-4">
+
+  <!-- Đơn chờ duyệt -->
+  <div class="col-lg-7">
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white fw-bold d-flex justify-content-between">
+        <span><i class="fas fa-clock me-2 text-warning"></i>Đơn ứng lương chờ duyệt</span>
+        {% if pending %}<span class="badge bg-warning text-dark">{{ pending | length }}</span>{% endif %}
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover mb-0 align-middle" style="font-size:.85rem;">
+          <thead class="table-light">
+            <tr><th class="ps-3">Mã đơn</th><th>Nhân viên</th><th>Ngày</th><th class="text-end">Số tiền</th><th>Lý do</th><th class="text-center">Thao tác</th></tr>
+          </thead>
+          <tbody>
+            {% for adv in pending %}
+            <tr>
+              <td class="ps-3"><code class="text-muted" style="font-size:.75rem;">{{ adv.advance_code }}</code></td>
+              <td>
+                {% if adv.employee %}
+                <div class="fw-semibold">{{ adv.employee.full_name }}</div>
+                <div class="text-muted" style="font-size:.75rem;">{{ adv.employee.department.name if adv.employee.department else '' }}</div>
+                {% else %}—{% endif %}
+              </td>
+              <td>{{ adv.request_date.strftime('%d/%m/%Y') }}</td>
+              <td class="text-end fw-bold text-danger">{{ "{:,.0f}".format(adv.amount) }}đ</td>
+              <td class="text-muted" style="font-size:.78rem;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ adv.reason or '—' }}</td>
+              <td class="text-center">
+                {% if can(user.role, 'salary_calc') or can(user.role, '*') %}
+                <form action="/erp/salary-advance/{{ adv.advance_code }}/approve" method="post" class="d-inline">
+                  <button class="btn btn-sm btn-success px-2" title="Duyệt"><i class="fas fa-check"></i></button>
+                </form>
+                <form action="/erp/salary-advance/{{ adv.advance_code }}/reject" method="post" class="d-inline">
+                  <button class="btn btn-sm btn-danger px-2" title="Từ chối"><i class="fas fa-times"></i></button>
+                </form>
+                {% else %}
+                <span class="badge bg-warning text-dark">Chờ duyệt</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="6" class="text-center text-muted py-4">
+              <i class="fas fa-check-circle text-success me-1"></i>Không có đơn ứng lương chờ duyệt
+            </td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Lịch sử đã duyệt -->
+    {% if approved %}
+    <div class="card border-0 shadow-sm mt-4">
+      <div class="card-header bg-white fw-bold"><i class="fas fa-check-circle me-2 text-success"></i>Đã duyệt gần đây</div>
+      <div class="table-responsive">
+        <table class="table table-sm mb-0" style="font-size:.82rem;">
+          <thead class="table-light">
+            <tr><th class="ps-3">Mã đơn</th><th>Nhân viên</th><th>Ngày chi</th><th class="text-end">Số tiền</th><th>Người duyệt</th></tr>
+          </thead>
+          <tbody>
+            {% for adv in approved %}
+            <tr>
+              <td class="ps-3"><code class="text-muted" style="font-size:.72rem;">{{ adv.advance_code }}</code></td>
+              <td>{{ adv.employee.full_name if adv.employee else '—' }}</td>
+              <td>{{ adv.paid_date.strftime('%d/%m/%Y') if adv.paid_date else '—' }}</td>
+              <td class="text-end text-success fw-semibold">{{ "{:,.0f}".format(adv.amount) }}đ</td>
+              <td class="text-muted">{{ adv.approved_by or '—' }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Form gửi đơn (cho nhân viên không có quyền duyệt) -->
+  <div class="col-lg-5">
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white fw-bold"><i class="fas fa-plus-circle me-2 text-primary"></i>Gửi đơn ứng lương</div>
+      <div class="card-body">
+        <div class="alert alert-light border mb-3" style="font-size:.82rem;">
+          <i class="fas fa-info-circle text-primary me-1"></i>
+          Ứng lương được trừ vào bảng lương tháng tiếp theo.
+          Mỗi lần ứng tối đa 50% lương tháng.
+        </div>
+        <form action="/erp/salary-advance/submit" method="post">
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Số tiền ứng (đ) <span class="text-danger">*</span></label>
+            <input type="number" name="amount" class="form-control" min="500000" step="100000"
+                   required placeholder="VD: 3000000">
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Lý do <span class="text-danger">*</span></label>
+            <textarea name="reason" class="form-control" rows="3" required
+                      placeholder="Nêu rõ lý do cần ứng lương..."></textarea>
+          </div>
+          <button type="submit" class="btn btn-primary w-100"><i class="fas fa-paper-plane me-2"></i>Gửi đơn</button>
+        </form>
+      </div>
+    </div>
+
+    {% if rejected %}
+    <div class="card border-0 shadow-sm mt-3">
+      <div class="card-header bg-white fw-bold" style="font-size:.85rem;"><i class="fas fa-times-circle me-2 text-danger"></i>Đã từ chối</div>
+      <div class="list-group list-group-flush">
+        {% for adv in rejected %}
+        <div class="list-group-item px-3 py-2" style="font-size:.8rem;">
+          <div class="d-flex justify-content-between">
+            <span>{{ adv.employee.full_name if adv.employee else '—' }}</span>
+            <span class="text-danger">{{ "{:,.0f}".format(adv.amount) }}đ</span>
+          </div>
+          <div class="text-muted">{{ adv.request_date.strftime('%d/%m/%Y') }} · {{ adv.reason or '—' }}</div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+</div>
+{% endblock %}

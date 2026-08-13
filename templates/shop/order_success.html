@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Đặt hàng thành công{% endblock %}
+
+{% block content %}
+<div class="container py-5 text-center">
+  <div class="row justify-content-center">
+    <div class="col-md-6">
+      <div class="card border-0 shadow-sm p-5">
+        <div class="mb-4">
+          <i class="fas fa-check-circle fa-5x text-success"></i>
+        </div>
+        <h3 class="fw-bold text-success mb-3">Đặt hàng thành công!</h3>
+        <p class="text-muted mb-2">Mã đơn hàng của bạn:</p>
+        <h4 class="text-danger fw-bold mb-4">{{ order.order_code }}</h4>
+
+        <div class="card bg-light mb-4 text-start">
+          <div class="card-body">
+            <div class="row g-2">
+              <div class="col-5 text-muted">Khách hàng:</div>
+              <div class="col-7 fw-semibold">{{ order.customer_name }}</div>
+              <div class="col-5 text-muted">Điện thoại:</div>
+              <div class="col-7">{{ order.customer_phone }}</div>
+              <div class="col-5 text-muted">Địa chỉ:</div>
+              <div class="col-7">{{ order.customer_address }}</div>
+              <div class="col-5 text-muted">Thanh toán:</div>
+              <div class="col-7">
+                {% if order.payment_method == 'cod' %}Tiền mặt khi nhận hàng
+                {% elif order.payment_method == 'transfer' %}Chuyển khoản ngân hàng
+                {% else %}Thanh toán online{% endif %}
+              </div>
+              <div class="col-5 text-muted">Tổng tiền:</div>
+              <div class="col-7 fw-bold text-danger">{{ "{:,.0f}".format(order.total_amount) }}đ</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="alert alert-info">
+          <i class="fas fa-info-circle me-2"></i>
+          Nhân viên sẽ liên hệ xác nhận đơn hàng trong vòng <strong>2 giờ</strong> làm việc.
+        </div>
+
+        {% if order.payment_method == 'transfer' %}
+        <div class="alert alert-warning text-start">
+          <strong><i class="fas fa-university me-2"></i>Thông tin chuyển khoản:</strong><br>
+          <br>
+          <strong>Ngân hàng:</strong> Vietcombank<br>
+          <strong>Số tài khoản:</strong> 0123456789<br>
+          <strong>Chủ TK:</strong> CONG TY CP THANG CUONG<br>
+          <strong>Nội dung:</strong> {{ order.order_code }}
+        </div>
+        {% endif %}
+
+        <div class="d-flex gap-3 justify-content-center mt-4">
+          {% if user %}
+          <a href="/my-orders" class="btn btn-outline-danger">
+            <i class="fas fa-box me-2"></i>Đơn hàng của tôi
+          </a>
+          {% endif %}
+          <a href="/products" class="btn btn-danger">
+            <i class="fas fa-shopping-bag me-2"></i>Tiếp tục mua sắm
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

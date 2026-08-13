@@ -1,0 +1,394 @@
+{% extends "erp/base.html" %}
+{% block title %}Kho nhập hàng{% endblock %}
+{% block page_title %}Kho hàng & Nhập hàng{% endblock %}
+
+{% block content %}
+
+<!-- Tồn kho hiện tại -->
+<div class="card border-0 shadow-sm mb-4">
+  <div class="card-header fw-bold d-flex justify-content-between align-items-center">
+    <span><i class="fas fa-boxes me-2" style="color:var(--cr);"></i>Tồn kho hiện tại</span>
+    <a href="/admin/inventory" class="btn btn-sm btn-outline-secondary">
+      <i class="fas fa-expand-alt me-1"></i>Xem đầy đủ
+    </a>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-sm table-hover mb-0 align-middle" style="font-size:.83rem;">
+      <thead class="table-light">
+        <tr>
+          <th class="ps-3">Mã SP</th>
+          <th>Tên sản phẩm</th>
+          <th>Kích thước</th>
+          <th class="text-end">Tồn kho</th>
+          <th class="text-center pe-3">Tình trạng</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for prod in products %}
+        {% set qty = stock_map.get(prod.code, 0) %}
+        <tr>
+          <td class="ps-3"><code class="small" style="color:var(--cr);">{{ prod.code }}</code></td>
+          <td>{{ prod.name }}</td>
+          <td class="text-muted">{{ prod.size or '—' }}</td>
+          <td class="text-end fw-bold {% if qty <= 50 %}text-danger{% elif qty <= 200 %}text-warning{% else %}text-success{% endif %}">
+            {{ qty }} m²
+          </td>
+          <td class="text-center pe-3">
+            {% if qty == 0 %}
+            <span class="badge bg-danger" style="font-size:.7rem;">Hết hàng</span>
+            {% elif qty <= 50 %}
+            <span class="badge bg-warning text-dark" style="font-size:.7rem;">Sắp hết</span>
+            {% else %}
+            <span class="badge bg-success" style="font-size:.7rem;">Còn hàng</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" class="text-center text-muted py-3">Không có sản phẩm</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% if msg == 'supplier_added' %}<div class="alert alert-success alert-dismissible fade show py-2"><i class="fas fa-check-circle me-2"></i>Đã thêm nhà cung cấp. <button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>{% endif %}
+{% if msg == 'po_created' %}<div class="alert alert-success alert-dismissible fade show py-2"><i class="fas fa-check-circle me-2"></i>Đã tạo đơn nhập hàng. <button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>{% endif %}
+{% if msg == 'received' %}<div class="alert alert-success alert-dismissible fade show py-2"><i class="fas fa-check-circle me-2"></i>Đã nhận hàng — tồn kho đã được cập nhật. <button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>{% endif %}
+{% if msg == 'cancelled' %}<div class="alert alert-info alert-dismissible fade show py-2"><i class="fas fa-info-circle me-2"></i>Đã huỷ đơn nhập. <button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>{% endif %}
+
+<div class="row g-4 mb-4">
+  <!-- Kho hàng -->
+  <div class="col-md-4">
+    <div class="card border-0 shadow-sm">
+      <div class="card-header fw-bold">
+        <i class="fas fa-warehouse me-2" style="color:var(--cr);"></i>Kho hàng
+      </div>
+      <div class="list-group list-group-flush">
+        {% for wh in warehouses %}
+        <div class="list-group-item px-3 py-2">
+          <div class="fw-semibold">{{ wh.name }}</div>
+          <small class="text-muted">{{ wh.address or '–' }}</small>
+          {% if wh.manager_code %}
+          <div class="text-muted" style="font-size:.73rem;">Thủ kho: {{ wh.manager_code }}</div>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Nhà cung cấp -->
+    <div class="card border-0 shadow-sm mt-3">
+      <div class="card-header fw-bold d-flex justify-content-between align-items-center">
+        <span><i class="fas fa-truck me-2" style="color:var(--cr);"></i>Nhà cung cấp</span>
+        <button class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#addSupplierModal">
+          <i class="fas fa-plus me-1"></i>Thêm
+        </button>
+      </div>
+      <div class="list-group list-group-flush">
+        {% for s in suppliers %}
+        <div class="list-group-item px-3 py-2">
+          <div class="fw-semibold" style="font-size:.88rem;">{{ s.name }}</div>
+          <small class="text-muted">
+            {% if s.phone %}📞 {{ s.phone }}{% endif %}
+            {% if s.contact_person %} · {{ s.contact_person }}{% endif %}
+          </small>
+          {% if s.address %}<div class="text-muted" style="font-size:.72rem;">📍 {{ s.address }}</div>{% endif %}
+        </div>
+        {% else %}
+        <div class="list-group-item text-center text-muted py-3 small">
+          <i class="fas fa-truck d-block mb-1 opacity-25"></i>
+          Chưa có nhà cung cấp — nhấn "Thêm" để nhập thông tin
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Đơn nhập hàng -->
+  <div class="col-md-8">
+    <div class="card border-0 shadow-sm">
+      <div class="card-header fw-bold d-flex justify-content-between align-items-center">
+        <span><i class="fas fa-file-invoice me-2" style="color:var(--cr);"></i>Đơn đặt hàng nhập</span>
+        <button class="btn btn-sm btn-success fw-semibold"
+                data-bs-toggle="modal" data-bs-target="#addPoModal">
+          <i class="fas fa-plus me-1"></i>Tạo đơn nhập
+        </button>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover mb-0 align-middle" style="font-size:.85rem;">
+          <thead class="table-light">
+            <tr>
+              <th class="ps-3">Mã PO</th>
+              <th>Nhà cung cấp</th>
+              <th>Ngày đặt</th>
+              <th>Ngày dự kiến</th>
+              <th class="text-end">Tổng tiền</th>
+              <th class="text-center">Trạng thái</th>
+              <th class="text-center pe-3">Thao tác</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for po in purchase_orders %}
+            <tr>
+              <td class="ps-3 fw-bold">{{ po.po_code }}</td>
+              <td>{{ po.supplier.name if po.supplier else '–' }}</td>
+              <td><small>{{ po.order_date.strftime('%d/%m/%Y') if po.order_date else '–' }}</small></td>
+              <td><small>{{ po.expected_date.strftime('%d/%m/%Y') if po.expected_date else '–' }}</small></td>
+              <td class="text-end">{{ "{:,.0f}".format(po.total_amount) }}đ</td>
+              <td class="text-center">
+                {% if po.status == 'pending' %}<span class="badge bg-warning text-dark">Chờ nhận hàng</span>
+                {% elif po.status == 'received' %}<span class="badge bg-success">Đã nhận hàng</span>
+                {% elif po.status == 'cancelled' %}<span class="badge bg-secondary">Đã huỷ</span>
+                {% else %}<span class="badge bg-info text-dark">{{ po.status }}</span>{% endif %}
+              </td>
+              <td class="text-center pe-3">
+                {% if po.status == 'pending' %}
+                <div class="d-flex gap-1 justify-content-center">
+                  <form action="/erp/warehouse/po/{{ po.po_code }}/receive" method="post">
+                    <button class="btn btn-sm btn-success px-2" title="Xác nhận nhận hàng — cập nhật kho"
+                            onclick="return confirm('Xác nhận đã nhận hàng theo đơn {{ po.po_code }}?\nKho sẽ được cộng số lượng tương ứng.')">
+                      <i class="fas fa-truck-loading"></i>
+                    </button>
+                  </form>
+                  <form action="/erp/warehouse/po/{{ po.po_code }}/cancel" method="post">
+                    <button class="btn btn-sm btn-outline-danger px-2" title="Huỷ đơn"
+                            onclick="return confirm('Huỷ đơn nhập {{ po.po_code }}?')">
+                      <i class="fas fa-times"></i>
+                    </button>
+                  </form>
+                </div>
+                {% endif %}
+              </td>
+            </tr>
+            {% else %}
+            <tr>
+              <td colspan="7" class="text-center text-muted py-5">
+                <i class="fas fa-inbox fa-2x d-block mb-2 opacity-25"></i>
+                Chưa có đơn nhập hàng
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- ═══ MODAL THÊM NHÀ CUNG CẤP ═══ -->
+<div class="modal fade" id="addSupplierModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <form action="/erp/warehouse/supplier/add" method="post">
+        <div class="modal-header text-white" style="background:linear-gradient(135deg,#1C120C,var(--cr));">
+          <h5 class="modal-title fw-bold"><i class="fas fa-truck me-2"></i>Thêm nhà cung cấp</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body px-4 py-3">
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Tên nhà cung cấp <span class="text-danger">*</span></label>
+            <input type="text" name="name" class="form-control" required
+                   placeholder="VD: Công ty TNHH Gạch Đá ABC">
+          </div>
+          <div class="row g-2 mb-3">
+            <div class="col-6">
+              <label class="form-label fw-semibold">Người liên hệ</label>
+              <input type="text" name="contact_person" class="form-control" placeholder="Họ và tên">
+            </div>
+            <div class="col-6">
+              <label class="form-label fw-semibold">Số điện thoại</label>
+              <input type="tel" name="phone" class="form-control" placeholder="09xxxxxxxx">
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Email</label>
+            <input type="email" name="email" class="form-control" placeholder="email@example.com">
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Địa chỉ</label>
+            <input type="text" name="address" class="form-control" placeholder="Địa chỉ công ty">
+          </div>
+          <div class="mb-2">
+            <label class="form-label fw-semibold">Mã số thuế</label>
+            <input type="text" name="tax_code" class="form-control" placeholder="0123456789">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Đóng</button>
+          <button type="submit" class="btn btn-danger btn-sm px-4 fw-semibold">
+            <i class="fas fa-save me-1"></i>Lưu nhà cung cấp
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ MODAL TẠO ĐƠN NHẬP ═══ -->
+<div class="modal fade" id="addPoModal" tabindex="-1">
+  <div class="modal-dialog modal-xl modal-dialog-scrollable">
+    <div class="modal-content">
+      <form action="/erp/warehouse/po/create" method="post" id="poForm">
+        <div class="modal-header text-white"
+             style="background:linear-gradient(135deg,#1C120C,var(--cr));">
+          <h5 class="modal-title fw-bold">
+            <i class="fas fa-file-invoice me-2"></i>Tạo đơn đặt hàng nhập
+          </h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+
+        <div class="modal-body px-4 py-3">
+          <div class="row g-3 mb-4">
+            <div class="col-md-4">
+              <label class="form-label fw-semibold">Nhà cung cấp <span class="text-danger">*</span></label>
+              <select name="supplier_code" class="form-select" required>
+                <option value="">-- Chọn nhà cung cấp --</option>
+                {% for s in suppliers %}
+                <option value="{{ s.code }}">{{ s.name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-semibold">Kho nhận hàng</label>
+              <select name="warehouse_code" class="form-select">
+                {% for wh in warehouses %}
+                <option value="{{ wh.code }}">{{ wh.name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-2">
+              <label class="form-label fw-semibold">Ngày đặt</label>
+              <input type="date" name="order_date" class="form-control" value="{{ today }}">
+            </div>
+            <div class="col-md-2">
+              <label class="form-label fw-semibold">Ngày dự kiến nhận</label>
+              <input type="date" name="expected_date" class="form-control">
+            </div>
+            <div class="col-12">
+              <label class="form-label fw-semibold">Ghi chú</label>
+              <input type="text" name="note" class="form-control" placeholder="Ghi chú đơn hàng...">
+            </div>
+          </div>
+
+          <!-- Danh sách sản phẩm -->
+          <div class="fw-semibold mb-2" style="font-size:.88rem;">
+            <i class="fas fa-boxes me-1" style="color:var(--cr);"></i>Danh sách sản phẩm <span class="text-danger">*</span>
+          </div>
+          <div class="table-responsive">
+            <table class="table table-sm align-middle" id="poItemsTable">
+              <thead class="table-light">
+                <tr>
+                  <th style="width:40%;">Sản phẩm</th>
+                  <th style="width:15%;" class="text-center">Số lượng (m²)</th>
+                  <th style="width:20%;" class="text-end">Đơn giá (đ)</th>
+                  <th style="width:18%;" class="text-end">Thành tiền</th>
+                  <th style="width:7%;"></th>
+                </tr>
+              </thead>
+              <tbody id="poItems">
+                <tr class="po-row">
+                  <td>
+                    <select name="product_code[]" class="form-select form-select-sm prod-select" required>
+                      <option value="">-- Chọn sản phẩm --</option>
+                      {% for p in products %}
+                      <option value="{{ p.code }}" data-price="{{ p.cost_price | float if p.cost_price else p.price | float }}">
+                        {{ p.code }} — {{ p.name }}
+                      </option>
+                      {% endfor %}
+                    </select>
+                  </td>
+                  <td><input type="number" name="quantity[]" class="form-control form-control-sm text-center qty-input" min="1" value="1"></td>
+                  <td><input type="number" name="unit_price[]" class="form-control form-control-sm text-end price-input" min="0" step="1000" placeholder="0"></td>
+                  <td class="text-end fw-semibold line-total text-danger">0đ</td>
+                  <td class="text-center">
+                    <button type="button" class="btn btn-sm btn-outline-danger px-2 remove-row">
+                      <i class="fas fa-times"></i>
+                    </button>
+                  </td>
+                </tr>
+              </tbody>
+              <tfoot>
+                <tr>
+                  <td colspan="5">
+                    <button type="button" class="btn btn-sm btn-outline-success" id="addRow">
+                      <i class="fas fa-plus me-1"></i>Thêm dòng
+                    </button>
+                  </td>
+                </tr>
+                <tr class="table-light">
+                  <td colspan="3" class="text-end fw-bold">Tổng cộng:</td>
+                  <td class="text-end fw-bold text-danger" id="grandTotal">0đ</td>
+                  <td></td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Đóng</button>
+          <button type="submit" class="btn btn-success fw-semibold px-4">
+            <i class="fas fa-save me-1"></i>Tạo đơn nhập
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function calcRow(row) {
+  const qty   = parseFloat(row.querySelector('.qty-input').value)   || 0;
+  const price = parseFloat(row.querySelector('.price-input').value) || 0;
+  const total = qty * price;
+  row.querySelector('.line-total').textContent = total.toLocaleString('vi-VN') + 'đ';
+  return total;
+}
+
+function calcAll() {
+  let grand = 0;
+  document.querySelectorAll('.po-row').forEach(r => grand += calcRow(r));
+  document.getElementById('grandTotal').textContent = grand.toLocaleString('vi-VN') + 'đ';
+}
+
+// Auto-fill giá vốn khi chọn sản phẩm
+document.addEventListener('change', function(e) {
+  if (e.target.classList.contains('prod-select')) {
+    const opt = e.target.selectedOptions[0];
+    if (opt && opt.dataset.price) {
+      const row = e.target.closest('.po-row');
+      row.querySelector('.price-input').value = opt.dataset.price;
+      calcRow(row); calcAll();
+    }
+  }
+  if (e.target.classList.contains('qty-input') || e.target.classList.contains('price-input')) {
+    calcAll();
+  }
+});
+
+// Xóa dòng
+document.addEventListener('click', function(e) {
+  if (e.target.closest('.remove-row')) {
+    const rows = document.querySelectorAll('.po-row');
+    if (rows.length > 1) {
+      e.target.closest('.po-row').remove();
+      calcAll();
+    }
+  }
+});
+
+// Thêm dòng
+document.getElementById('addRow').addEventListener('click', function() {
+  const tmpl = document.querySelector('.po-row').cloneNode(true);
+  tmpl.querySelector('.prod-select').value   = '';
+  tmpl.querySelector('.qty-input').value     = 1;
+  tmpl.querySelector('.price-input').value   = '';
+  tmpl.querySelector('.line-total').textContent = '0đ';
+  document.getElementById('poItems').appendChild(tmpl);
+});
+</script>
+{% endblock %}

@@ -1,0 +1,238 @@
+{% extends "erp/base.html" %}
+{% block title %}Dự án {{ project.code }}{% endblock %}
+{% block page_title %}Chi tiết dự án{% endblock %}
+
+{% block content %}
+{% if msg %}<div class="alert alert-success alert-dismissible fade show py-2"><i class="fas fa-check-circle me-2"></i>Đã lưu. <button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>{% endif %}
+
+<div class="d-flex align-items-center gap-3 mb-4 flex-wrap">
+  <a href="/erp/projects" class="btn btn-sm btn-outline-secondary"><i class="fas fa-arrow-left me-1"></i>Danh sách</a>
+  <h5 class="mb-0 fw-bold" style="color:var(--gd);">{{ project.name }}</h5>
+  <code style="color:var(--cr);">{{ project.code }}</code>
+  {% if project.status == 'active' %}<span class="badge bg-success">Đang thực hiện</span>
+  {% elif project.status == 'completed' %}<span class="badge bg-primary">Hoàn thành</span>
+  {% else %}<span class="badge bg-secondary">{{ project.status }}</span>{% endif %}
+</div>
+
+<div class="row g-4">
+  <!-- Thông tin dự án -->
+  <div class="col-md-4">
+    <div class="card border-0 shadow-sm mb-3">
+      <div class="card-header bg-white fw-bold py-2 px-4" style="font-size:.85rem;">
+        <i class="fas fa-info-circle me-2" style="color:var(--gd);"></i>Thông tin dự án
+      </div>
+      <div class="card-body px-4 py-3" style="font-size:.85rem;">
+        {% if project.client_name %}
+        <div class="mb-2 d-flex gap-2">
+          <span class="text-muted" style="width:90px;">Khách hàng</span>
+          <strong>{{ project.client_name }}</strong>
+        </div>
+        {% endif %}
+        {% if project.start_date %}
+        <div class="mb-2 d-flex gap-2">
+          <span class="text-muted" style="width:90px;">Bắt đầu</span>
+          <span>{{ project.start_date.strftime('%d/%m/%Y') }}</span>
+        </div>
+        {% endif %}
+        {% if project.end_date %}
+        <div class="mb-2 d-flex gap-2">
+          <span class="text-muted" style="width:90px;">Kết thúc</span>
+          <span>{{ project.end_date.strftime('%d/%m/%Y') }}</span>
+        </div>
+        {% endif %}
+        {% if project.budget %}
+        <div class="mb-2 d-flex gap-2">
+          <span class="text-muted" style="width:90px;">Ngân sách</span>
+          <strong style="color:var(--gd);">{{ "{:,.0f}".format(project.budget) }}đ</strong>
+        </div>
+        {% endif %}
+        {% if project.description %}
+        <div class="mt-2 text-muted small fst-italic">{{ project.description }}</div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Thêm milestone -->
+    <div class="card border-0 shadow-sm mb-3">
+      <div class="card-header bg-white fw-bold py-2 px-4" style="font-size:.85rem;">
+        <i class="fas fa-flag me-2" style="color:var(--cr);"></i>Thêm mốc dự án
+      </div>
+      <div class="card-body px-4 py-3">
+        <form action="/erp/projects/{{ project.code }}/milestone/add" method="post">
+          <div class="mb-2">
+            <input type="text" name="name" class="form-control form-control-sm" placeholder="Tên mốc *" required>
+          </div>
+          <div class="mb-2">
+            <input type="date" name="due_date" class="form-control form-control-sm" value="{{ today }}">
+          </div>
+          <div class="mb-2">
+            <textarea name="description" class="form-control form-control-sm" rows="1" placeholder="Mô tả"></textarea>
+          </div>
+          <button type="submit" class="btn btn-sm btn-outline-danger w-100"><i class="fas fa-plus me-1"></i>Thêm mốc</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Thêm nhân viên vào dự án -->
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white fw-bold py-2 px-4" style="font-size:.85rem;">
+        <i class="fas fa-user-plus me-2 text-success"></i>Phân công nhân viên
+      </div>
+      <div class="card-body px-4 py-3">
+        <form action="/erp/projects/{{ project.code }}/allocate" method="post">
+          <div class="mb-2">
+            <select name="employee_code" class="form-select form-select-sm" required>
+              <option value="">-- Chọn nhân viên --</option>
+              {% for emp in employees %}
+              <option value="{{ emp.code }}">{{ emp.full_name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="mb-2">
+            <input type="text" name="role" class="form-control form-control-sm" placeholder="Vai trò (tuỳ chọn)">
+          </div>
+          <div class="row g-1 mb-2">
+            <div class="col-6">
+              <input type="date" name="from_date" class="form-control form-control-sm" value="{{ today }}">
+            </div>
+            <div class="col-6">
+              <input type="number" name="allocation_pct" class="form-control form-control-sm" value="100" min="1" max="100" placeholder="% thời gian">
+            </div>
+          </div>
+          <button type="submit" class="btn btn-sm btn-outline-success w-100"><i class="fas fa-plus me-1"></i>Phân công</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Nội dung chính -->
+  <div class="col-md-8">
+    <!-- Mốc dự án -->
+    <div class="card border-0 shadow-sm mb-3">
+      <div class="card-header bg-white fw-bold py-2 px-4" style="font-size:.85rem;">
+        <i class="fas fa-flag me-2" style="color:var(--cr);"></i>Mốc dự án ({{ milestones|length }})
+      </div>
+      {% if milestones %}
+      <div class="table-responsive">
+        <table class="table table-sm table-hover mb-0" style="font-size:.83rem;">
+          <thead class="table-light">
+            <tr><th class="ps-3">Tên mốc</th><th>Hạn chót</th><th>Hoàn thành</th><th class="text-center">TT</th><th></th></tr>
+          </thead>
+          <tbody>
+            {% for ms in milestones %}
+            <tr>
+              <td class="ps-3 fw-semibold">{{ ms.name }}</td>
+              <td>{{ ms.due_date.strftime('%d/%m/%Y') if ms.due_date else '—' }}</td>
+              <td>{{ ms.completed_date.strftime('%d/%m/%Y') if ms.completed_date else '—' }}</td>
+              <td class="text-center">
+                {% if ms.status == 'completed' %}<span class="badge bg-success">Xong</span>
+                {% else %}<span class="badge bg-warning text-dark">Chờ</span>{% endif %}
+              </td>
+              <td>
+                {% if ms.status != 'completed' %}
+                <form action="/erp/projects/{{ project.code }}/milestone/{{ ms.name }}/complete" method="post">
+                  <button class="btn btn-xs btn-outline-success px-1 py-0" style="font-size:.72rem;">Hoàn thành</button>
+                </form>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="card-body text-center text-muted py-3" style="font-size:.85rem;">Chưa có mốc nào</div>
+      {% endif %}
+    </div>
+
+    <!-- Nhân viên dự án -->
+    <div class="card border-0 shadow-sm mb-3">
+      <div class="card-header bg-white fw-bold py-2 px-4" style="font-size:.85rem;">
+        <i class="fas fa-users me-2 text-primary"></i>Nhân sự dự án ({{ allocations|length }})
+      </div>
+      {% if allocations %}
+      <div class="table-responsive">
+        <table class="table table-sm table-hover mb-0" style="font-size:.83rem;">
+          <thead class="table-light">
+            <tr><th class="ps-3">Nhân viên</th><th>Vai trò</th><th>Từ ngày</th><th class="text-center">% thời gian</th></tr>
+          </thead>
+          <tbody>
+            {% for alloc in allocations %}
+            <tr>
+              <td class="ps-3 fw-semibold">{{ alloc.employee_code }}</td>
+              <td class="text-muted">{{ alloc.role or '—' }}</td>
+              <td>{{ alloc.from_date.strftime('%d/%m/%Y') if alloc.from_date else '—' }}</td>
+              <td class="text-center">{{ alloc.allocation_pct|int }}%</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="card-body text-center text-muted py-3" style="font-size:.85rem;">Chưa có nhân viên nào</div>
+      {% endif %}
+    </div>
+
+    <!-- Timesheet -->
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white fw-bold py-2 px-4 d-flex justify-content-between align-items-center" style="font-size:.85rem;">
+        <span><i class="fas fa-clock me-2" style="color:var(--gd);"></i>Ghi giờ công ({{ timesheets|length }})</span>
+        <button class="btn btn-sm btn-outline-secondary btn-sm" data-bs-toggle="collapse" data-bs-target="#tsForm">
+          <i class="fas fa-plus me-1"></i>Ghi giờ
+        </button>
+      </div>
+      <div class="collapse" id="tsForm">
+        <div class="card-body border-bottom px-4 py-3">
+          <form action="/erp/projects/{{ project.code }}/timesheet" method="post" class="row g-2">
+            <div class="col-md-3">
+              <select name="employee_code" class="form-select form-select-sm" required>
+                <option value="">-- Nhân viên --</option>
+                {% for emp in employees %}
+                <option value="{{ emp.code }}">{{ emp.full_name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-2">
+              <input type="date" name="work_date" class="form-control form-control-sm" value="{{ today }}">
+            </div>
+            <div class="col-md-2">
+              <input type="number" name="hours" class="form-control form-control-sm" value="8" min="0.5" max="24" step="0.5" placeholder="Giờ">
+            </div>
+            <div class="col-md-4">
+              <input type="text" name="description" class="form-control form-control-sm" placeholder="Mô tả công việc">
+            </div>
+            <div class="col-md-1">
+              <button type="submit" class="btn btn-sm btn-success w-100"><i class="fas fa-save"></i></button>
+            </div>
+          </form>
+        </div>
+      </div>
+      {% if timesheets %}
+      <div class="table-responsive">
+        <table class="table table-sm table-hover mb-0" style="font-size:.83rem;">
+          <thead class="table-light">
+            <tr><th class="ps-3">Nhân viên</th><th>Ngày</th><th class="text-center">Giờ</th><th>Mô tả</th><th class="text-center">Duyệt</th></tr>
+          </thead>
+          <tbody>
+            {% for ts in timesheets %}
+            <tr>
+              <td class="ps-3 fw-semibold">{{ ts.employee_code }}</td>
+              <td>{{ ts.work_date.strftime('%d/%m/%Y') if ts.work_date else '—' }}</td>
+              <td class="text-center fw-semibold" style="color:var(--gd);">{{ ts.hours }}</td>
+              <td class="text-muted small">{{ ts.description or '—' }}</td>
+              <td class="text-center">
+                {% if ts.approved %}<span class="badge bg-success">Duyệt</span>
+                {% else %}<span class="badge bg-warning text-dark">Chờ</span>{% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="card-body text-center text-muted py-3" style="font-size:.85rem;">Chưa có timesheet nào</div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

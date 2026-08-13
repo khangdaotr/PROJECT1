@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tuyển dụng - Thắng Cường</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --navy: #0d1b2a;
+            --teal: #0d6473;
+            --primary: #0d6efd;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f8f9fa;
+            color: #212529;
+        }
+
+        /* HEADER */
+        .site-header {
+            background: linear-gradient(135deg, var(--navy) 0%, var(--teal) 100%);
+            padding: 14px 0;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.3);
+        }
+
+        .site-header .logo-text {
+            font-size: 1.6rem;
+            font-weight: 800;
+            color: #ffffff;
+            letter-spacing: 1px;
+            text-decoration: none;
+        }
+
+        .site-header .logo-text span {
+            color: #4fc3f7;
+        }
+
+        .site-header .tagline {
+            font-size: 0.72rem;
+            color: #b0c4de;
+            letter-spacing: 0.4px;
+            margin-top: 2px;
+        }
+
+        .site-header .nav-link-home {
+            color: #cfe2ff;
+            text-decoration: none;
+            font-size: 0.9rem;
+            font-weight: 500;
+            padding: 8px 18px;
+            border: 1px solid rgba(255,255,255,0.3);
+            border-radius: 6px;
+            transition: all 0.25s;
+        }
+
+        .site-header .nav-link-home:hover {
+            background: rgba(255,255,255,0.15);
+            color: #ffffff;
+        }
+
+        /* HERO */
+        .hero-section {
+            background: linear-gradient(135deg, #0d6efd 0%, #0d6473 100%);
+            color: #ffffff;
+            padding: 80px 0 70px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hero-section::before {
+            content: '';
+            position: absolute;
+            top: -60px; left: -60px;
+            width: 300px; height: 300px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.05);
+        }
+
+        .hero-section::after {
+            content: '';
+            position: absolute;
+            bottom: -80px; right: -40px;
+            width: 400px; height: 400px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.04);
+        }
+
+        .hero-section h1 {
+            font-size: 2.8rem;
+            font-weight: 800;
+            margin-bottom: 16px;
+            text-shadow: 0 2px 8px rgba(0,0,0,0.2);
+        }
+
+        .hero-section p {
+            font-size: 1.2rem;
+            opacity: 0.9;
+            margin-bottom: 0;
+        }
+
+        /* STATS */
+        .stats-section {
+            background: #ffffff;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+            padding: 40px 0;
+        }
+
+        .stat-item {
+            text-align: center;
+            padding: 10px 20px;
+        }
+
+        .stat-item .stat-number {
+            font-size: 2.4rem;
+            font-weight: 800;
+            color: var(--primary);
+            line-height: 1.1;
+        }
+
+        .stat-item .stat-label {
+            font-size: 0.9rem;
+            color: #6c757d;
+            margin-top: 4px;
+        }
+
+        .stat-divider {
+            border-left: 2px solid #e9ecef;
+            height: 60px;
+            align-self: center;
+        }
+
+        /* ABOUT */
+        .about-section {
+            padding: 64px 0;
+        }
+
+        .section-title {
+            font-size: 1.75rem;
+            font-weight: 700;
+            color: var(--navy);
+            position: relative;
+            margin-bottom: 12px;
+        }
+
+        .section-title::after {
+            content: '';
+            display: block;
+            width: 50px;
+            height: 4px;
+            background: linear-gradient(90deg, var(--primary), var(--teal));
+            border-radius: 2px;
+            margin-top: 10px;
+        }
+
+        .about-card {
+            background: #fff;
+            border-radius: 16px;
+            padding: 36px 40px;
+            box-shadow: 0 4px 24px rgba(0,0,0,0.07);
+        }
+
+        .about-feature {
+            display: flex;
+            align-items: flex-start;
+            gap: 14px;
+            margin-bottom: 20px;
+        }
+
+        .about-feature .icon-wrap {
+            width: 44px;
+            height: 44px;
+            background: linear-gradient(135deg, #e7f1ff, #d0f0f7);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            font-size: 1.1rem;
+            color: var(--primary);
+        }
+
+        /* JOBS */
+        .jobs-section {
+            padding: 64px 0;
+            background: #f0f4f8;
+        }
+
+        .job-card {
+            background: #ffffff;
+            border: none;
+            border-radius: 14px;
+            box-shadow: 0 3px 16px rgba(0,0,0,0.07);
+            transition: transform 0.2s, box-shadow 0.2s;
+            height: 100%;
+        }
+
+        .job-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 28px rgba(13, 110, 253, 0.14);
+        }
+
+        .job-card .card-header {
+            background: linear-gradient(135deg, #e7f1ff, #d0f0f7);
+            border-radius: 14px 14px 0 0 !important;
+            border: none;
+            padding: 20px 22px 16px;
+        }
+
+        .job-card .job-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--navy);
+            margin-bottom: 4px;
+        }
+
+        .job-card .job-dept {
+            font-size: 0.8rem;
+            color: var(--teal);
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .job-meta span {
+            font-size: 0.82rem;
+            color: #495057;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            margin-right: 10px;
+            margin-bottom: 6px;
+        }
+
+        .job-meta span i {
+            color: var(--teal);
+        }
+
+        .job-description {
+            font-size: 0.87rem;
+            color: #6c757d;
+            line-height: 1.6;
+        }
+
+        .btn-apply {
+            background: linear-gradient(135deg, #0d6efd, #0d6473);
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            padding: 9px 22px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            transition: opacity 0.2s, transform 0.2s;
+        }
+
+        .btn-apply:hover {
+            opacity: 0.9;
+            color: #fff;
+            transform: translateY(-1px);
+        }
+
+        .empty-jobs {
+            text-align: center;
+            padding: 60px 20px;
+            background: #fff;
+            border-radius: 14px;
+            color: #6c757d;
+        }
+
+        .empty-jobs i {
+            font-size: 3rem;
+            color: #ced4da;
+            margin-bottom: 16px;
+        }
+
+        /* MODAL */
+        .modal-header {
+            background: linear-gradient(135deg, #0d6efd, #0d6473);
+            color: #fff;
+            border-radius: 12px 12px 0 0 !important;
+        }
+
+        .modal-header .btn-close {
+            filter: invert(1);
+        }
+
+        .modal-content {
+            border-radius: 12px;
+            border: none;
+        }
+
+        .form-label {
+            font-weight: 600;
+            font-size: 0.87rem;
+            color: #344563;
+        }
+
+        .form-control:focus, .form-select:focus {
+            border-color: #0d6efd;
+            box-shadow: 0 0 0 3px rgba(13,110,253,0.12);
+        }
+
+        /* FOOTER */
+        .site-footer {
+            background: linear-gradient(135deg, var(--navy) 0%, #1a2a3a 100%);
+            color: #adb5bd;
+            padding: 48px 0 24px;
+        }
+
+        .site-footer h5 {
+            color: #ffffff;
+            font-weight: 700;
+            margin-bottom: 16px;
+        }
+
+        .site-footer a {
+            color: #adb5bd;
+            text-decoration: none;
+            transition: color 0.2s;
+        }
+
+        .site-footer a:hover {
+            color: #4fc3f7;
+        }
+
+        .site-footer .footer-contact i {
+            width: 18px;
+            color: #4fc3f7;
+            margin-right: 8px;
+        }
+
+        .footer-bottom {
+            border-top: 1px solid rgba(255,255,255,0.1);
+            margin-top: 32px;
+            padding-top: 20px;
+            font-size: 0.82rem;
+            text-align: center;
+        }
+
+        /* CV Upload Area */
+        .cv-upload-area {
+            border: 2px dashed #0d6efd;
+            border-radius: 10px;
+            padding: 28px 20px;
+            text-align: center;
+            cursor: pointer;
+            background: #f8f9ff;
+            transition: background 0.2s, border-color 0.2s;
+            user-select: none;
+        }
+        .cv-upload-area:hover, .cv-upload-area.drag-over {
+            background: #e7f1ff;
+            border-color: #0d6473;
+        }
+        .cv-upload-area.has-file {
+            border-color: #198754;
+            background: #f0fdf4;
+        }
+
+        @media (max-width: 768px) {
+            .hero-section h1 { font-size: 1.9rem; }
+            .stat-divider { display: none; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- ===== HEADER ===== -->
+<header class="site-header">
+    <div class="container">
+        <div class="d-flex align-items-center justify-content-between">
+            <a href="/" class="logo-text text-decoration-none">
+                <div>THẮNG <span>CƯỜNG</span></div>
+                <div class="tagline">Nhà sản xuất và phân phối gạch ốp lát hàng đầu Việt Nam</div>
+            </a>
+            <a href="/" class="nav-link-home">
+                <i class="fas fa-home me-1"></i> Về trang chủ
+            </a>
+        </div>
+    </div>
+</header>
+
+<!-- ===== SUCCESS / ERROR ALERT ===== -->
+{% if success %}
+<div class="container mt-3">
+    <div class="alert alert-success alert-dismissible fade show shadow-sm" role="alert">
+        <i class="fas fa-check-circle me-2"></i>{{ success }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+</div>
+{% endif %}
+{% if error %}
+<div class="container mt-3">
+    <div class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
+        <i class="fas fa-exclamation-circle me-2"></i>{{ error }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+</div>
+{% endif %}
+
+<!-- ===== HERO ===== -->
+<section class="hero-section">
+    <div class="container position-relative" style="z-index:1">
+        <div class="mb-3">
+            <span class="badge bg-white text-primary fw-semibold px-3 py-2" style="font-size:0.85rem; border-radius:20px;">
+                <i class="fas fa-briefcase me-1"></i> Cơ hội nghề nghiệp
+            </span>
+        </div>
+        <h1>Gia nhập đội ngũ Thắng Cường</h1>
+        <p>Cùng chúng tôi xây dựng tương lai</p>
+    </div>
+</section>
+
+<!-- ===== STATS ===== -->
+<section class="stats-section">
+    <div class="container">
+        <div class="row justify-content-center align-items-center g-0">
+            <div class="col-auto">
+                <div class="stat-item">
+                    <div class="stat-number">15+</div>
+                    <div class="stat-label"><i class="fas fa-calendar-alt me-1 text-muted"></i>Năm kinh nghiệm</div>
+                </div>
+            </div>
+            <div class="col-auto d-none d-md-block"><div class="stat-divider"></div></div>
+            <div class="col-auto">
+                <div class="stat-item">
+                    <div class="stat-number">200+</div>
+                    <div class="stat-label"><i class="fas fa-users me-1 text-muted"></i>Nhân viên</div>
+                </div>
+            </div>
+            <div class="col-auto d-none d-md-block"><div class="stat-divider"></div></div>
+            <div class="col-auto">
+                <div class="stat-item">
+                    <div class="stat-number">50+</div>
+                    <div class="stat-label"><i class="fas fa-handshake me-1 text-muted"></i>Đối tác</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ===== ABOUT ===== -->
+<section class="about-section">
+    <div class="container">
+        <div class="row align-items-center g-5">
+            <div class="col-lg-5">
+                <p class="text-primary fw-semibold mb-2" style="font-size:0.85rem; text-transform:uppercase; letter-spacing:1px;">
+                    <i class="fas fa-building me-1"></i> Về chúng tôi
+                </p>
+                <h2 class="section-title">Thắng Cường — Uy tín &amp; Chất lượng</h2>
+                <p class="text-muted mt-3" style="line-height:1.8;">
+                    Công ty Thắng Cường là một trong những nhà sản xuất và phân phối gạch ốp lát hàng đầu tại Việt Nam. Với hơn 15 năm kinh nghiệm trong ngành, chúng tôi tự hào cung cấp những sản phẩm chất lượng cao, đáp ứng nhu cầu đa dạng của thị trường trong nước và quốc tế.
+                </p>
+                <p class="text-muted" style="line-height:1.8;">
+                    Chúng tôi luôn đặt con người làm trung tâm — cả trong sản phẩm lẫn đội ngũ nhân sự. Mỗi thành viên Thắng Cường đều được tạo điều kiện phát triển toàn diện trong môi trường chuyên nghiệp, năng động và đầy cơ hội.
+                </p>
+            </div>
+            <div class="col-lg-7">
+                <div class="about-card">
+                    <div class="about-feature">
+                        <div class="icon-wrap"><i class="fas fa-medal"></i></div>
+                        <div>
+                            <strong>Môi trường chuyên nghiệp</strong>
+                            <p class="text-muted mb-0 mt-1" style="font-size:0.87rem;">Làm việc cùng đội ngũ giàu kinh nghiệm, văn hoá doanh nghiệp minh bạch và tôn trọng.</p>
+                        </div>
+                    </div>
+                    <div class="about-feature">
+                        <div class="icon-wrap"><i class="fas fa-chart-line"></i></div>
+                        <div>
+                            <strong>Cơ hội thăng tiến rõ ràng</strong>
+                            <p class="text-muted mb-0 mt-1" style="font-size:0.87rem;">Lộ trình phát triển cá nhân được xây dựng rõ ràng, đánh giá công bằng theo năng lực.</p>
+                        </div>
+                    </div>
+                    <div class="about-feature">
+                        <div class="icon-wrap"><i class="fas fa-gift"></i></div>
+                        <div>
+                            <strong>Phúc lợi cạnh tranh</strong>
+                            <p class="text-muted mb-0 mt-1" style="font-size:0.87rem;">Lương thưởng hấp dẫn, BHXH đầy đủ, du lịch hàng năm, đào tạo nâng cao kỹ năng.</p>
+                        </div>
+                    </div>
+                    <div class="about-feature mb-0">
+                        <div class="icon-wrap"><i class="fas fa-users"></i></div>
+                        <div>
+                            <strong>Đội ngũ đoàn kết</strong>
+                            <p class="text-muted mb-0 mt-1" style="font-size:0.87rem;">Văn hoá hỗ trợ lẫn nhau, cùng nhau phát triển và chia sẻ thành công.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ===== JOB POSTINGS ===== -->
+<section class="jobs-section">
+    <div class="container">
+        <div class="text-center mb-5">
+            <p class="text-primary fw-semibold mb-2" style="font-size:0.85rem; text-transform:uppercase; letter-spacing:1px;">
+                <i class="fas fa-search me-1"></i> Cơ hội việc làm
+            </p>
+            <h2 class="section-title d-inline-block">Vị trí đang tuyển</h2>
+        </div>
+
+        {% if postings %}
+        <div class="row g-4">
+            {% for posting in postings %}
+            <div class="col-lg-6 col-xl-4">
+                <div class="card job-card">
+                    <div class="card-header">
+                        <div class="job-title">{{ posting.title }}</div>
+                        <div class="job-dept">
+                            <i class="fas fa-sitemap me-1"></i>
+                            {{ posting.department.name if posting.department else "Chưa phân phòng ban" }}
+                        </div>
+                    </div>
+                    <div class="card-body d-flex flex-column">
+                        <div class="job-meta mb-3">
+                            {% if posting.salary_range %}
+                            <span><i class="fas fa-money-bill-wave"></i> {{ posting.salary_range }}</span>
+                            {% endif %}
+                            {% if posting.location %}
+                            <span><i class="fas fa-map-marker-alt"></i> {{ posting.location }}</span>
+                            {% endif %}
+                            {% if posting.headcount %}
+                            <span><i class="fas fa-user-plus"></i> {{ posting.headcount }} người</span>
+                            {% endif %}
+                            {% if posting.deadline %}
+                            <span><i class="fas fa-calendar-times"></i> {{ posting.deadline.strftime('%d/%m/%Y') if posting.deadline else posting.deadline }}</span>
+                            {% endif %}
+                        </div>
+                        {% if posting.description %}
+                        <p class="job-description flex-grow-1">
+                            {{ posting.description[:150] }}{% if posting.description|length > 150 %}...{% endif %}
+                        </p>
+                        {% endif %}
+                        <div class="mt-3">
+                            <button class="btn btn-apply w-100"
+                                    data-bs-toggle="modal"
+                                    data-bs-target="#applyModal"
+                                    data-posting-id="{{ posting.posting_code }}"
+                                    data-posting-title="{{ posting.title }}">
+                                <i class="fas fa-paper-plane me-2"></i>Ứng tuyển ngay
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-jobs">
+            <i class="fas fa-folder-open d-block mb-3"></i>
+            <h5 class="text-muted">Hiện chưa có vị trí tuyển dụng</h5>
+            <p class="text-muted mb-0" style="font-size:0.9rem;">Vui lòng quay lại sau hoặc gửi CV của bạn cho chúng tôi qua email bên dưới.</p>
+        </div>
+        {% endif %}
+    </div>
+</section>
+
+<!-- ===== APPLY MODAL ===== -->
+<div class="modal fade" id="applyModal" tabindex="-1" aria-labelledby="applyModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="applyModalLabel">
+                    <i class="fas fa-paper-plane me-2"></i>Nộp đơn ứng tuyển
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+            </div>
+            <form action="/tuyen-dung/apply" method="post" enctype="multipart/form-data" id="applyForm">
+                <div class="modal-body p-4" style="max-height:65vh; overflow-y:auto;">
+                    <div class="alert alert-info py-2 px-3 mb-4" style="font-size:0.85rem; border-radius:8px;">
+                        <i class="fas fa-info-circle me-1"></i>
+                        Bạn đang ứng tuyển vị trí: <strong id="modalJobTitle">—</strong>
+                    </div>
+
+                    <input type="hidden" name="posting_code" id="jobPostingIdInput" value="">
+
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label for="full_name" class="form-label">
+                                Họ và tên <span class="text-danger">*</span>
+                            </label>
+                            <input type="text" class="form-control" id="full_name" name="full_name"
+                                   placeholder="Nguyễn Văn A" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="phone" class="form-label">
+                                Số điện thoại <span class="text-danger">*</span>
+                            </label>
+                            <input type="tel" class="form-control" id="phone" name="phone"
+                                   placeholder="09xx xxx xxx" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="email" class="form-label">
+                                Email <span class="text-danger">*</span>
+                            </label>
+                            <input type="email" class="form-control" id="email" name="email"
+                                   placeholder="example@email.com" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="address" class="form-label">Địa chỉ</label>
+                            <input type="text" class="form-control" id="address" name="address"
+                                   placeholder="Số nhà, đường, quận/huyện, tỉnh/thành">
+                        </div>
+
+                        <!-- CV PDF Upload -->
+                        <div class="col-12">
+                            <label for="cv_file" class="form-label">
+                                File CV <span class="text-danger">*</span>
+                                <span class="text-muted fw-normal">(định dạng PDF, tối đa 5 MB)</span>
+                            </label>
+                            <div class="cv-upload-area" id="cvUploadArea"
+                                 onclick="document.getElementById('cv_file').click()"
+                                 ondragover="event.preventDefault(); this.classList.add('drag-over')"
+                                 ondragleave="this.classList.remove('drag-over')"
+                                 ondrop="handleDrop(event)">
+                                <i class="fas fa-file-pdf fa-2x mb-2" style="color:#e74c3c;"></i>
+                                <div id="cvUploadText">
+                                    <strong>Nhấn để chọn file</strong> hoặc kéo thả vào đây
+                                </div>
+                                <div class="text-muted" style="font-size:0.8rem;" id="cvFileName"></div>
+                            </div>
+                            <input type="file" id="cv_file" name="cv_file" accept=".pdf,application/pdf"
+                                   class="d-none" required onchange="updateCvPreview(this)">
+                        </div>
+
+                        <div class="col-12">
+                            <label for="cover_letter" class="form-label">
+                                Thư xin việc / Lời nhắn <span class="text-muted fw-normal">(không bắt buộc)</span>
+                            </label>
+                            <textarea class="form-control" id="cover_letter" name="cover_letter" rows="3"
+                                      placeholder="Thư xin việc hoặc lời nhắn gửi đến nhà tuyển dụng..."></textarea>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer bg-light">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
+                        <i class="fas fa-times me-1"></i>Hủy
+                    </button>
+                    <button type="submit" class="btn btn-apply px-4" id="submitApplyBtn">
+                        <i class="fas fa-paper-plane me-2"></i>Gửi đơn ứng tuyển
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- ===== FOOTER ===== -->
+<footer class="site-footer">
+    <div class="container">
+        <div class="row g-4">
+            <div class="col-lg-4">
+                <h5>THẮNG CƯỜNG</h5>
+                <p style="font-size:0.88rem; line-height:1.7;">
+                    Nhà sản xuất và phân phối gạch ốp lát hàng đầu Việt Nam. Hơn 15 năm xây dựng niềm tin với khách hàng và đối tác.
+                </p>
+            </div>
+            <div class="col-lg-4">
+                <h5>Thông tin liên hệ</h5>
+                <div class="footer-contact" style="font-size:0.87rem; line-height:2;">
+                    <div><i class="fas fa-map-marker-alt"></i> Hà Nội, Việt Nam</div>
+                    <div><i class="fas fa-phone"></i> <a href="tel:+84000000000">+84 (0) 000 000 000</a></div>
+                    <div><i class="fas fa-envelope"></i> <a href="mailto:tuyendung@thangcuong.vn">tuyendung@thangcuong.vn</a></div>
+                    <div><i class="fas fa-globe"></i> <a href="/">www.thangcuong.vn</a></div>
+                </div>
+            </div>
+            <div class="col-lg-4">
+                <h5>Quy trình tuyển dụng</h5>
+                <ol style="font-size:0.87rem; line-height:2; padding-left:1.2rem;">
+                    <li>Nộp đơn ứng tuyển online</li>
+                    <li>Sàng lọc hồ sơ (3–5 ngày)</li>
+                    <li>Phỏng vấn trực tiếp</li>
+                    <li>Thông báo kết quả &amp; ký hợp đồng</li>
+                </ol>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            &copy; {{ 2024 }} Công ty Thắng Cường. Tất cả quyền được bảo lưu.
+        </div>
+    </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    // Gán dữ liệu vị trí vào modal
+    const applyModal = document.getElementById('applyModal');
+    applyModal.addEventListener('show.bs.modal', function (event) {
+        const button = event.relatedTarget;
+        if (!button) return;
+        document.getElementById('jobPostingIdInput').value = button.getAttribute('data-posting-id') || '';
+        document.getElementById('modalJobTitle').textContent = button.getAttribute('data-posting-title') || '—';
+    });
+
+    // Reset form khi đóng modal
+    applyModal.addEventListener('hidden.bs.modal', function () {
+        document.getElementById('applyForm').reset();
+        resetCvUpload();
+    });
+
+    function formatBytes(bytes) {
+        if (bytes < 1024) return bytes + ' B';
+        if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+        return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+    }
+
+    function updateCvPreview(input) {
+        const area = document.getElementById('cvUploadArea');
+        const nameEl = document.getElementById('cvFileName');
+        const textEl = document.getElementById('cvUploadText');
+        if (input.files && input.files[0]) {
+            const file = input.files[0];
+            if (!file.name.toLowerCase().endsWith('.pdf')) {
+                alert('Chỉ chấp nhận file PDF!');
+                input.value = '';
+                resetCvUpload();
+                return;
+            }
+            if (file.size > 5 * 1024 * 1024) {
+                alert('File CV không được vượt quá 5 MB!');
+                input.value = '';
+                resetCvUpload();
+                return;
+            }
+            area.classList.add('has-file');
+            textEl.innerHTML = '<i class="fas fa-check-circle text-success me-1"></i><strong>' + file.name + '</strong>';
+            nameEl.textContent = formatBytes(file.size);
+        } else {
+            resetCvUpload();
+        }
+    }
+
+    function resetCvUpload() {
+        const area = document.getElementById('cvUploadArea');
+        area.classList.remove('has-file');
+        document.getElementById('cvUploadText').innerHTML = '<strong>Nhấn để chọn file</strong> hoặc kéo thả vào đây';
+        document.getElementById('cvFileName').textContent = '';
+    }
+
+    function handleDrop(event) {
+        event.preventDefault();
+        document.getElementById('cvUploadArea').classList.remove('drag-over');
+        const file = event.dataTransfer.files[0];
+        if (!file) return;
+        const input = document.getElementById('cv_file');
+        const dt = new DataTransfer();
+        dt.items.add(file);
+        input.files = dt.files;
+        updateCvPreview(input);
+    }
+
+    // Loading state khi submit
+    document.getElementById('applyForm').addEventListener('submit', function () {
+        const btn = document.getElementById('submitApplyBtn');
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Đang gửi...';
+    });
+</script>
+</body>
+</html>

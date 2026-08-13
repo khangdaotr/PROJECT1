@@ -1,0 +1,501 @@
+{% extends "erp/base.html" %}
+
+{% block title %}Tuyển dụng{% endblock %}
+
+{% block page_title %}Quản lý tuyển dụng{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+
+    {% if request.query_params.get('msg') == 'deleted' %}
+    <div class="alert alert-success py-2 px-3 mb-3 small">
+      <i class="fas fa-check-circle me-1"></i>Đã xóa tin tuyển dụng thành công.
+    </div>
+    {% endif %}
+    {% if request.query_params.get('msg') == 'cannot_delete' %}
+    <div class="alert alert-danger py-2 px-3 mb-3 small">
+      <i class="fas fa-exclamation-triangle me-1"></i>Không thể xóa: đã có {{ request.query_params.get('count', '') }} hồ sơ ứng tuyển.
+    </div>
+    {% endif %}
+    {% if request.query_params.get('msg') == 'not_found' %}
+    <div class="alert alert-warning py-2 px-3 mb-3 small">
+      <i class="fas fa-exclamation-circle me-1"></i>Tin tuyển dụng không tồn tại.
+    </div>
+    {% endif %}
+
+    <!-- ===== STATS ROW ===== -->
+    <div class="row g-3 mb-4">
+        <div class="col-sm-6 col-xl-3">
+            <div class="card border-0 shadow-sm h-100" style="border-left: 4px solid #0d6efd !important;">
+                <div class="card-body d-flex align-items-center gap-3">
+                    <div class="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0"
+                         style="width:48px;height:48px;background:#e7f1ff;">
+                        <i class="fas fa-inbox text-primary fs-5"></i>
+                    </div>
+                    <div>
+                        <div class="fs-4 fw-bold text-primary">{{ stats.new | default(0) }}</div>
+                        <div class="text-muted small">Hồ sơ mới</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-xl-3">
+            <div class="card border-0 shadow-sm h-100" style="border-left: 4px solid #fd7e14 !important;">
+                <div class="card-body d-flex align-items-center gap-3">
+                    <div class="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0"
+                         style="width:48px;height:48px;background:#fff3e0;">
+                        <i class="fas fa-search text-warning fs-5"></i>
+                    </div>
+                    <div>
+                        <div class="fs-4 fw-bold text-warning">{{ stats.reviewing | default(0) }}</div>
+                        <div class="text-muted small">Đang xét duyệt</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-xl-3">
+            <div class="card border-0 shadow-sm h-100" style="border-left: 4px solid #198754 !important;">
+                <div class="card-body d-flex align-items-center gap-3">
+                    <div class="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0"
+                         style="width:48px;height:48px;background:#d1e7dd;">
+                        <i class="fas fa-user-check text-success fs-5"></i>
+                    </div>
+                    <div>
+                        <div class="fs-4 fw-bold text-success">{{ stats.tptc_approved | default(0) }}</div>
+                        <div class="text-muted small">TPTC duyệt</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-xl-3">
+            <div class="card border-0 shadow-sm h-100" style="border-left: 4px solid #6f42c1 !important;">
+                <div class="card-body d-flex align-items-center gap-3">
+                    <div class="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0"
+                         style="width:48px;height:48px;background:#f0e6ff;">
+                        <i class="fas fa-user-tie" style="color:#6f42c1; font-size:1.2rem;"></i>
+                    </div>
+                    <div>
+                        <div class="fs-4 fw-bold" style="color:#6f42c1;">{{ stats.hired | default(0) }}</div>
+                        <div class="text-muted small">Đã tuyển dụng</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== MAIN TWO-COLUMN LAYOUT ===== -->
+    <div class="row g-4">
+
+        <!-- LEFT: Job Postings Table (col-8) -->
+        <div class="col-xl-8">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white border-bottom d-flex align-items-center justify-content-between py-3 px-4">
+                    <h6 class="mb-0 fw-bold">
+                        <i class="fas fa-clipboard-list text-primary me-2"></i>Tin tuyển dụng
+                    </h6>
+                    {% if can(user.role, 'hr_recruit') or can(user.role, '*') %}
+                    <button class="btn btn-primary btn-sm px-3" data-bs-toggle="modal" data-bs-target="#createPostingModal">
+                        <i class="fas fa-plus me-1"></i>Tạo tin tuyển dụng
+                    </button>
+                    {% endif %}
+                </div>
+                <div class="card-body p-0">
+                    {% if postings %}
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th class="ps-4" style="width:30%;">Tiêu đề</th>
+                                    <th>Phòng ban</th>
+                                    <th class="text-center">Số lượng</th>
+                                    <th>Deadline</th>
+                                    <th>Trạng thái</th>
+                                    <th class="text-center pe-4">Thao tác</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for posting in postings %}
+                                <tr>
+                                    <td class="ps-4">
+                                        <div class="fw-semibold" style="font-size:0.9rem;">{{ posting.title }}</div>
+                                        {% if posting.location %}
+                                        <div class="text-muted" style="font-size:0.78rem;">
+                                            <i class="fas fa-map-marker-alt me-1"></i>{{ posting.location }}
+                                        </div>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <span class="text-muted" style="font-size:0.85rem;">
+                                            {{ posting.department.name if posting.department else "—" }}
+                                        </span>
+                                    </td>
+                                    <td class="text-center">
+                                        <span class="badge bg-light text-dark border">{{ posting.headcount or "—" }}</span>
+                                    </td>
+                                    <td>
+                                        {% if posting.deadline %}
+                                        <span style="font-size:0.85rem;">
+                                            {{ posting.deadline.strftime('%d/%m/%Y') if posting.deadline else posting.deadline }}
+                                        </span>
+                                        {% else %}
+                                        <span class="text-muted">—</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if posting.status == 'open' %}
+                                        <span class="badge bg-success-subtle text-success border border-success-subtle">
+                                            <i class="fas fa-circle me-1" style="font-size:0.5rem;"></i>Đang mở
+                                        </span>
+                                        {% else %}
+                                        <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle">
+                                            <i class="fas fa-circle me-1" style="font-size:0.5rem;"></i>Đã đóng
+                                        </span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-center pe-4">
+                                        <div class="d-flex gap-2 justify-content-center">
+                                            <a href="/erp/recruitment/postings/{{ posting.posting_code }}"
+                                               class="btn btn-outline-primary btn-sm" title="Xem chi tiết">
+                                                <i class="fas fa-eye"></i>
+                                            </a>
+                                            <form method="post"
+                                                  action="/erp/recruitment/postings/{{ posting.posting_code }}/toggle"
+                                                  class="d-inline">
+                                                {% if posting.status == 'open' %}
+                                                <button type="submit" class="btn btn-outline-warning btn-sm" title="Đóng tin">
+                                                    <i class="fas fa-lock"></i>
+                                                </button>
+                                                {% else %}
+                                                <button type="submit" class="btn btn-outline-success btn-sm" title="Mở lại tin">
+                                                    <i class="fas fa-lock-open"></i>
+                                                </button>
+                                                {% endif %}
+                                            </form>
+                                            <form method="post"
+                                                  action="/erp/recruitment/postings/{{ posting.posting_code }}/delete"
+                                                  class="d-inline"
+                                                  onsubmit="return confirm('Xác nhận xóa tin tuyển dụng {{ posting.title }}?')">
+                                                <button type="submit" class="btn btn-outline-danger btn-sm" title="Xóa tin">
+                                                    <i class="fas fa-trash"></i>
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="text-center py-5 text-muted">
+                        <i class="fas fa-clipboard fs-2 mb-3 d-block opacity-25"></i>
+                        <p class="mb-0">Chưa có tin tuyển dụng nào.</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- RIGHT: Recent Applications (col-4) -->
+        <div class="col-xl-4">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-header bg-white border-bottom d-flex align-items-center justify-content-between py-3 px-4">
+                    <h6 class="mb-0 fw-bold">
+                        <i class="fas fa-users text-primary me-2"></i>Ứng viên gần đây
+                    </h6>
+                    <a href="/erp/recruitment/applications" class="btn btn-outline-primary btn-sm px-3">
+                        Xem tất cả
+                    </a>
+                </div>
+                <div class="card-body p-0">
+                    {% if recent_apps %}
+                    <ul class="list-group list-group-flush">
+                        {% for app in recent_apps %}
+                        <li class="list-group-item px-4 py-3">
+                            <div class="d-flex align-items-start justify-content-between gap-2">
+                                <div class="d-flex align-items-center gap-3">
+                                    <div class="rounded-circle bg-primary bg-opacity-10 d-flex align-items-center justify-content-center flex-shrink-0"
+                                         style="width:38px;height:38px;font-size:0.9rem;font-weight:700;color:#0d6efd;">
+                                        {{ app.full_name[0] | upper if app.full_name else "?" }}
+                                    </div>
+                                    <div>
+                                        <div class="fw-semibold" style="font-size:0.88rem;">{{ app.full_name }}</div>
+                                        <div class="text-muted" style="font-size:0.78rem;">
+                                            {{ app.job_posting.title if app.job_posting else "—" }}
+                                        </div>
+                                    </div>
+                                </div>
+                                {% if APP_STATUS_LABELS and app.status in APP_STATUS_LABELS %}
+                                {% set label_info = APP_STATUS_LABELS[app.status] %}
+                                <span class="badge bg-{{ label_info[1] }}-subtle text-{{ label_info[1] }} border border-{{ label_info[1] }}-subtle flex-shrink-0"
+                                      style="font-size:0.72rem;">
+                                    {{ label_info[0] }}
+                                </span>
+                                {% else %}
+                                <span class="badge bg-secondary-subtle text-secondary border flex-shrink-0"
+                                      style="font-size:0.72rem;">
+                                    {{ app.status }}
+                                </span>
+                                {% endif %}
+                            </div>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                    {% else %}
+                    <div class="text-center py-5 text-muted">
+                        <i class="fas fa-user-clock fs-2 mb-3 d-block opacity-25"></i>
+                        <p class="mb-0">Chưa có ứng viên nào.</p>
+                    </div>
+                    {% endif %}
+                </div>
+                {% if recent_apps %}
+                <div class="card-footer bg-white border-top text-center py-3">
+                    <a href="/erp/recruitment/applications" class="text-primary text-decoration-none small fw-semibold">
+                        <i class="fas fa-arrow-right me-1"></i>Xem toàn bộ danh sách ứng viên
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+    </div><!-- end row -->
+
+    <!-- ===== LINK TO FULL APPLICATIONS ===== -->
+    <div class="mt-4">
+        <div class="card border-0 bg-primary bg-opacity-10 shadow-sm">
+            <div class="card-body py-3 px-4 d-flex align-items-center justify-content-between">
+                <div>
+                    <span class="fw-semibold text-primary">
+                        <i class="fas fa-list-ul me-2"></i>Danh sách đầy đủ tất cả ứng viên
+                    </span>
+                    <span class="text-muted ms-2 small">— Lọc, tìm kiếm và quản lý hồ sơ chi tiết</span>
+                </div>
+                <a href="/erp/recruitment/applications" class="btn btn-primary btn-sm px-4">
+                    Quản lý ứng viên <i class="fas fa-chevron-right ms-1"></i>
+                </a>
+            </div>
+        </div>
+    </div>
+
+</div><!-- end container-fluid -->
+
+
+<!-- ===== CREATE POSTING MODAL ===== -->
+{% if can(user.role, 'hr_recruit') or can(user.role, '*') %}
+<div class="modal fade" id="createPostingModal" tabindex="-1" aria-labelledby="createPostingModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header border-bottom"
+                 style="background: linear-gradient(135deg, #0d6efd, #0d6473); color:#fff; border-radius: 0.5rem 0.5rem 0 0;">
+                <h5 class="modal-title" id="createPostingModalLabel">
+                    <i class="fas fa-plus-circle me-2"></i>Tạo tin tuyển dụng mới
+                </h5>
+                <button type="button" class="btn-close" style="filter:invert(1);" data-bs-dismiss="modal" aria-label="Đóng"></button>
+            </div>
+            <form action="/erp/recruitment/postings/add" method="post">
+                <div class="modal-body p-4" style="overflow-y:auto; max-height:calc(100vh - 180px);">
+                    <div class="row g-3">
+
+                        <!-- Title -->
+                        <div class="col-12">
+                            <label for="post_title" class="form-label fw-semibold">
+                                Tiêu đề vị trí <span class="text-danger">*</span>
+                            </label>
+                            <input type="text" class="form-control" id="post_title" name="title"
+                                   placeholder="VD: Nhân viên kinh doanh khu vực Hà Nội" required>
+                        </div>
+
+                        <!-- BƯỚC 1: Phòng ban (chọn trước) -->
+                        <div class="col-md-6">
+                            <label for="dept_select" class="form-label fw-semibold">
+                                Phòng ban <span class="text-danger">*</span>
+                            </label>
+                            <select class="form-select" id="dept_select" name="department_code" required
+                                    onchange="filterPositions(this.value)">
+                                <option value="">— Chọn phòng ban —</option>
+                                {% for dept in departments %}
+                                <option value="{{ dept.code }}">{{ dept.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <!-- BƯỚC 2: Vị trí (lọc theo phòng ban) -->
+                        <div class="col-md-6">
+                            <label for="position_code" class="form-label fw-semibold">Chức danh / Vị trí</label>
+                            <select class="form-select" id="position_code" name="position_code"
+                                    onchange="autoFillRole(this.value)" disabled>
+                                <option value="">— Chọn phòng ban trước —</option>
+                            </select>
+                            <div class="form-text text-muted" id="posHint">Chọn phòng ban để xem danh sách vị trí.</div>
+                        </div>
+
+                        <!-- Sys Role — tự động điền, ẩn khỏi giao diện -->
+                        <input type="hidden" name="sys_role" id="sys_role_hidden">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Phân quyền hệ thống</label>
+                            <div class="d-flex align-items-center gap-2 px-3 py-2 rounded"
+                                 style="background:#F8F5F2;border:1.5px solid #EDE8E2;min-height:38px;">
+                                <i class="fas fa-shield-halved" style="color:var(--cr);font-size:.8rem;"></i>
+                                <span id="roleDisplay" class="fw-semibold" style="font-size:.88rem;color:var(--text-2);">
+                                    Tự động xác định theo vị trí
+                                </span>
+                            </div>
+                            <div class="form-text">Được gán tự động khi chọn vị trí — không cần chọn thủ công.</div>
+                        </div>
+
+                        <!-- Location & Headcount -->
+                        <div class="col-md-4">
+                            <label for="post_location" class="form-label fw-semibold">Địa điểm làm việc</label>
+                            <input type="text" class="form-control" id="post_location" name="location"
+                                   value="Hà Nội" placeholder="VD: Hà Nội, TP.HCM">
+                        </div>
+                        <div class="col-md-2">
+                            <label for="headcount" class="form-label fw-semibold">Số lượng</label>
+                            <input type="number" class="form-control" id="headcount" name="headcount"
+                                   min="1" value="1">
+                        </div>
+
+                        <!-- Salary & Deadline -->
+                        <div class="col-md-6">
+                            <label for="salary_range" class="form-label fw-semibold">Mức lương</label>
+                            <input type="text" class="form-control" id="salary_range" name="salary_range"
+                                   placeholder="VD: 10 – 15 triệu, Thỏa thuận">
+                        </div>
+                        <div class="col-md-6">
+                            <label for="deadline" class="form-label fw-semibold">Hạn nộp hồ sơ</label>
+                            <input type="date" class="form-control" id="deadline" name="deadline">
+                        </div>
+
+                        <!-- Description -->
+                        <div class="col-12">
+                            <label for="description" class="form-label fw-semibold">Mô tả công việc</label>
+                            <textarea class="form-control" id="description" name="description" rows="3"
+                                      placeholder="Mô tả chi tiết công việc, trách nhiệm chính..."></textarea>
+                        </div>
+
+                        <!-- Requirements -->
+                        <div class="col-12">
+                            <label for="requirements" class="form-label fw-semibold">Yêu cầu ứng viên</label>
+                            <textarea class="form-control" id="requirements" name="requirements" rows="3"
+                                      placeholder="Kinh nghiệm, bằng cấp, kỹ năng yêu cầu..."></textarea>
+                        </div>
+
+                        <!-- Benefits -->
+                        <div class="col-12">
+                            <label for="benefits" class="form-label fw-semibold">Quyền lợi &amp; Phúc lợi</label>
+                            <textarea class="form-control" id="benefits" name="benefits" rows="2"
+                                      placeholder="Bảo hiểm, thưởng, du lịch, đào tạo..."></textarea>
+                        </div>
+
+                    </div>
+                </div>
+                <div class="modal-footer bg-light">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
+                        <i class="fas fa-times me-1"></i>Hủy
+                    </button>
+                    <button type="submit" class="btn btn-primary px-4">
+                        <i class="fas fa-plus me-1"></i>Tạo tin tuyển dụng
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+// Mapping: position_code -> {role, roleName}
+const POSITION_ROLE_MAP = {
+  "GD":    { role: "GD",   name: "GD — Giám đốc" },
+  "TP-BH": { role: "TPBH", name: "TPBH — Trưởng phòng Bán hàng" },
+  "NV-BH": { role: "BH",   name: "BH — Nhân viên Bán hàng" },
+  "TP-KD": { role: "TPKD", name: "TPKD — Trưởng phòng Kinh doanh" },
+  "NV-KD": { role: "KD",   name: "KD — Nhân viên Kinh doanh" },
+  "TP-KT": { role: "TPKT", name: "TPKT — Trưởng phòng Kế toán" },
+  "NV-KT": { role: "KT",   name: "KT — Kế toán viên" },
+  "TP-KHO":{ role: "TPTK", name: "TPTK — Trưởng phòng Kho" },
+  "TK":    { role: "TK",   name: "TK — Thủ kho" },
+  "TP-NS": { role: "TPTC", name: "TPTC — Trưởng phòng Tổ chức" },
+  "NV-NS": { role: "NS",   name: "NS — Nhân viên Nhân sự" },
+};
+
+// Mapping: department_code -> [position list]
+const DEPT_POSITIONS = {
+  {% for dept in departments %}
+  "{{ dept.code }}": [
+    {% for pos in positions if pos.department_code == dept.code %}
+    { code: "{{ pos.code }}", name: "{{ pos.name }}" },
+    {% endfor %}
+  ],
+  {% endfor %}
+};
+
+function filterPositions(deptCode) {
+  const posSelect  = document.getElementById('position_code');
+  const posHint    = document.getElementById('posHint');
+  posSelect.innerHTML = '<option value="">— Chọn vị trí —</option>';
+
+  if (!deptCode) {
+    posSelect.disabled = true;
+    posHint.textContent = 'Chọn phòng ban để xem danh sách vị trí.';
+    autoFillRole('');
+    return;
+  }
+
+  const positions = DEPT_POSITIONS[deptCode] || [];
+  if (positions.length === 0) {
+    posSelect.disabled = true;
+    posHint.textContent = 'Phòng ban này chưa có vị trí nào.';
+    return;
+  }
+
+  positions.forEach(pos => {
+    const opt = document.createElement('option');
+    opt.value = pos.code;
+    opt.textContent = pos.name;
+    posSelect.appendChild(opt);
+  });
+  posSelect.disabled = false;
+  posHint.textContent = positions.length + ' vị trí khả dụng.';
+
+  // Nếu chỉ có 1 vị trí → tự chọn luôn
+  if (positions.length === 1) {
+    posSelect.value = positions[0].code;
+    autoFillRole(positions[0].code);
+  } else {
+    autoFillRole('');
+  }
+}
+
+function autoFillRole(posCode) {
+  const hidden  = document.getElementById('sys_role_hidden');
+  const display = document.getElementById('roleDisplay');
+
+  if (!posCode || !POSITION_ROLE_MAP[posCode]) {
+    hidden.value = '';
+    display.textContent = 'Tự động xác định theo vị trí';
+    display.style.color = 'var(--text-3)';
+    return;
+  }
+
+  const info = POSITION_ROLE_MAP[posCode];
+  hidden.value = info.role;
+  display.innerHTML = '<i class="fas fa-check-circle me-1" style="color:#1F7A4D;"></i>' + info.name;
+  display.style.color = '#1F7A4D';
+}
+
+// Reset form khi đóng modal
+document.getElementById('createPostingModal')?.addEventListener('hidden.bs.modal', function() {
+  document.getElementById('dept_select').value = '';
+  document.getElementById('position_code').innerHTML = '<option value="">— Chọn phòng ban trước —</option>';
+  document.getElementById('position_code').disabled = true;
+  document.getElementById('sys_role_hidden').value = '';
+  document.getElementById('roleDisplay').textContent = 'Tự động xác định theo vị trí';
+  document.getElementById('roleDisplay').style.color = 'var(--text-3)';
+  document.getElementById('posHint').textContent = 'Chọn phòng ban để xem danh sách vị trí.';
+});
+</script>
+{% endblock %}

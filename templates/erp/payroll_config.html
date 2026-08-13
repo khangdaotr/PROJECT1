@@ -1,0 +1,350 @@
+{% extends "erp/base.html" %}
+{% block title %}Cấu hình lương{% endblock %}
+{% block page_title %}Cấu hình tính lương{% endblock %}
+
+{% block content %}
+{% if msg == 'saved' %}<div class="alert alert-success alert-dismissible fade show py-2"><i class="fas fa-check-circle me-2"></i>Đã lưu cấu hình lương. <button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>{% endif %}
+{% if msg == 'tax_saved' %}<div class="alert alert-success alert-dismissible fade show py-2"><i class="fas fa-check-circle me-2"></i>Đã lưu bậc thuế TNCN. <button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>{% endif %}
+{% if msg == 'commission_saved' %}<div class="alert alert-success alert-dismissible fade show py-2"><i class="fas fa-check-circle me-2"></i>Đã lưu cấu hình hoa hồng. <button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>{% endif %}
+{% if msg == 'commission_deleted' %}<div class="alert alert-warning alert-dismissible fade show py-2"><i class="fas fa-trash me-2"></i>Đã xóa mức hoa hồng. <button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>{% endif %}
+
+<div class="row g-4">
+
+  <!-- ══ CỘT TRÁI: Cấu hình chung + BHXH ══ -->
+  <div class="col-lg-5">
+
+    <!-- Cấu hình chung -->
+    <div class="card border-0 shadow-sm mb-4">
+      <div class="card-header fw-bold">
+        <i class="fas fa-cog me-2" style="color:var(--cr);"></i>Cấu hình lương chung
+      </div>
+      <div class="card-body">
+        <form action="/erp/payroll/config/save" method="post">
+          <div class="row g-3 mb-3">
+            <div class="col-6">
+              <label class="form-label fw-semibold small">Ngày công chuẩn/tháng</label>
+              <div class="input-group input-group-sm">
+                <input type="number" name="standard_days" class="form-control"
+                       value="{{ configs.get('standard_days').value if configs.get('standard_days') else 26 }}"
+                       min="20" max="31" required>
+                <span class="input-group-text">ngày</span>
+              </div>
+              <div class="form-text">Luật LĐ VN: 26 ngày/tháng</div>
+            </div>
+            <div class="col-6">
+              <label class="form-label fw-semibold small">Hệ số tăng ca</label>
+              <div class="input-group input-group-sm">
+                <input type="number" name="overtime_rate" class="form-control"
+                       value="{{ configs.get('overtime_rate').value if configs.get('overtime_rate') else 1.5 }}"
+                       min="1" max="3" step="0.1" required>
+                <span class="input-group-text">×</span>
+              </div>
+              <div class="form-text">Thường: 1.5 | Lễ: 3.0</div>
+            </div>
+            <div class="col-6">
+              <label class="form-label fw-semibold small">Giảm trừ bản thân</label>
+              <div class="input-group input-group-sm">
+                <input type="number" name="personal_deduction" class="form-control"
+                       value="{{ configs.get('personal_deduction').value if configs.get('personal_deduction') else 11000000 }}"
+                       step="100000" required>
+                <span class="input-group-text">đ</span>
+              </div>
+            </div>
+            <div class="col-6">
+              <label class="form-label fw-semibold small">Giảm trừ người phụ thuộc</label>
+              <div class="input-group input-group-sm">
+                <input type="number" name="dependent_deduction" class="form-control"
+                       value="{{ configs.get('dependent_deduction').value if configs.get('dependent_deduction') else 4400000 }}"
+                       step="100000" required>
+                <span class="input-group-text">đ/người</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- BHXH trong cùng form -->
+          <hr class="my-3">
+          <div class="fw-semibold mb-2" style="font-size:.85rem;">
+            <i class="fas fa-shield-alt me-1" style="color:var(--cr);"></i>Tỷ lệ BHXH/BHYT/BHTN
+          </div>
+          <div class="mb-2">
+            <label class="form-label fw-semibold small">Năm áp dụng</label>
+            <input type="number" name="ins_year" class="form-control form-control-sm"
+                   value="{{ today_year }}" style="width:100px;">
+          </div>
+          {% set ic = ins_configs[0] if ins_configs else None %}
+          <div class="row g-2 mb-1">
+            <div class="col-12"><small class="text-muted fw-semibold">Người lao động đóng:</small></div>
+            <div class="col-4">
+              <label class="form-label" style="font-size:.72rem;">BHXH (%)</label>
+              <input type="number" name="bhxh_employee" class="form-control form-control-sm"
+                     value="{{ ic.bhxh_employee if ic else 8.0 }}" step="0.1" min="0" max="20">
+            </div>
+            <div class="col-4">
+              <label class="form-label" style="font-size:.72rem;">BHYT (%)</label>
+              <input type="number" name="bhyt_employee" class="form-control form-control-sm"
+                     value="{{ ic.bhyt_employee if ic else 1.5 }}" step="0.1" min="0" max="10">
+            </div>
+            <div class="col-4">
+              <label class="form-label" style="font-size:.72rem;">BHTN (%)</label>
+              <input type="number" name="bhtn_employee" class="form-control form-control-sm"
+                     value="{{ ic.bhtn_employee if ic else 1.0 }}" step="0.1" min="0" max="5">
+            </div>
+            <div class="col-12 mt-1"><small class="text-muted fw-semibold">Công ty đóng:</small></div>
+            <div class="col-4">
+              <label class="form-label" style="font-size:.72rem;">BHXH (%)</label>
+              <input type="number" name="bhxh_employer" class="form-control form-control-sm"
+                     value="{{ ic.bhxh_employer if ic else 17.5 }}" step="0.1" min="0" max="30">
+            </div>
+            <div class="col-4">
+              <label class="form-label" style="font-size:.72rem;">BHYT (%)</label>
+              <input type="number" name="bhyt_employer" class="form-control form-control-sm"
+                     value="{{ ic.bhyt_employer if ic else 3.0 }}" step="0.1" min="0" max="10">
+            </div>
+            <div class="col-4">
+              <label class="form-label" style="font-size:.72rem;">BHTN (%)</label>
+              <input type="number" name="bhtn_employer" class="form-control form-control-sm"
+                     value="{{ ic.bhtn_employer if ic else 1.0 }}" step="0.1" min="0" max="5">
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-danger w-100 mt-3 fw-semibold">
+            <i class="fas fa-save me-1"></i>Lưu cấu hình
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Lịch sử BHXH -->
+    {% if ins_configs | length > 1 %}
+    <div class="card border-0 shadow-sm">
+      <div class="card-header fw-bold" style="font-size:.84rem;">
+        <i class="fas fa-history me-1"></i>Lịch sử tỷ lệ BHXH
+      </div>
+      <div class="table-responsive">
+        <table class="table table-sm mb-0" style="font-size:.78rem;">
+          <thead class="table-light"><tr><th>Năm</th><th>BHXH NLĐ</th><th>BHYT NLĐ</th><th>BHTN NLĐ</th></tr></thead>
+          <tbody>
+            {% for ic in ins_configs %}
+            <tr>
+              <td class="fw-bold">{{ ic.year }}</td>
+              <td>{{ ic.bhxh_employee }}%</td>
+              <td>{{ ic.bhyt_employee }}%</td>
+              <td>{{ ic.bhtn_employee }}%</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- ══ CỘT PHẢI: Bậc thuế TNCN ══ -->
+  <div class="col-lg-7">
+    <div class="card border-0 shadow-sm">
+      <div class="card-header fw-bold d-flex justify-content-between align-items-center">
+        <span><i class="fas fa-percentage me-2" style="color:var(--cr);"></i>Bậc thuế TNCN (lũy tiến)</span>
+        {% if years_available %}
+        <select id="yearFilter" class="form-select form-select-sm" style="width:100px;"
+                onchange="filterYear(this.value)">
+          {% for y in years_available %}
+          <option value="{{ y }}" {% if y == today_year %}selected{% endif %}>{{ y }}</option>
+          {% endfor %}
+        </select>
+        {% endif %}
+      </div>
+      <div class="card-body">
+        <form action="/erp/payroll/config/tax/save" method="post" id="taxForm">
+          <input type="hidden" name="tax_year" id="taxYearInput" value="{{ today_year }}">
+          <div class="table-responsive mb-3">
+            <table class="table table-sm align-middle" id="taxTable">
+              <thead class="table-light">
+                <tr>
+                  <th style="width:8%;">Bậc</th>
+                  <th>Từ (đ)</th>
+                  <th>Đến (đ)</th>
+                  <th style="width:15%;">Thuế suất</th>
+                  <th style="width:6%;"></th>
+                </tr>
+              </thead>
+              <tbody id="taxRows">
+                {% set shown_year = today_year %}
+                {% for b in tax_brackets if b.year == shown_year %}
+                <tr>
+                  <td><input type="number" name="bracket_order[]" class="form-control form-control-sm text-center" value="{{ b.bracket_order }}" min="1" readonly></td>
+                  <td><input type="number" name="from_amount[]" class="form-control form-control-sm" value="{{ b.from_amount | int }}" step="1000000" min="0"></td>
+                  <td><input type="number" name="to_amount[]" class="form-control form-control-sm" value="{{ b.to_amount | int if b.to_amount else '' }}" step="1000000" placeholder="Không giới hạn"></td>
+                  <td>
+                    <div class="input-group input-group-sm">
+                      <input type="number" name="rate[]" class="form-control" value="{{ b.rate }}" step="1" min="0" max="100">
+                      <span class="input-group-text">%</span>
+                    </div>
+                  </td>
+                  <td><button type="button" class="btn btn-sm btn-outline-danger px-1 del-row"><i class="fas fa-times"></i></button></td>
+                </tr>
+                {% else %}
+                <!-- Default brackets nếu chưa có -->
+                {% for row in [(1,0,10000000,5),(2,10000000,30000000,10),(3,30000000,60000000,15),(4,60000000,120000000,20),(5,120000000,None,25)] %}
+                <tr>
+                  <td><input type="number" name="bracket_order[]" class="form-control form-control-sm text-center" value="{{ row[0] }}" readonly></td>
+                  <td><input type="number" name="from_amount[]" class="form-control form-control-sm" value="{{ row[1] }}" step="1000000"></td>
+                  <td><input type="number" name="to_amount[]" class="form-control form-control-sm" value="{{ row[2] if row[2] else '' }}" step="1000000" placeholder="Không giới hạn"></td>
+                  <td><div class="input-group input-group-sm"><input type="number" name="rate[]" class="form-control" value="{{ row[3] }}" step="1"><span class="input-group-text">%</span></div></td>
+                  <td><button type="button" class="btn btn-sm btn-outline-danger px-1 del-row"><i class="fas fa-times"></i></button></td>
+                </tr>
+                {% endfor %}
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          <div class="d-flex gap-2">
+            <button type="button" class="btn btn-sm btn-outline-success" id="addBracket">
+              <i class="fas fa-plus me-1"></i>Thêm bậc
+            </button>
+            <div class="ms-auto d-flex gap-2 align-items-center">
+              <select name="tax_year_select" class="form-select form-select-sm" style="width:90px;" id="saveTaxYear" onchange="document.getElementById('taxYearInput').value=this.value">
+                <option value="{{ today_year }}">{{ today_year }}</option>
+                <option value="{{ today_year + 1 }}">{{ today_year + 1 }}</option>
+              </select>
+              <button type="submit" class="btn btn-danger btn-sm fw-semibold px-4">
+                <i class="fas fa-save me-1"></i>Lưu bậc thuế
+              </button>
+            </div>
+          </div>
+        </form>
+
+        <div class="alert alert-light border mt-3 py-2 px-3" style="font-size:.75rem;">
+          <strong>Lưu ý:</strong> Bậc thuế được áp dụng theo năm. Thay đổi chỉ ảnh hưởng đến bảng lương tính sau khi lưu.
+          Tỷ lệ hiện tại theo Luật 109/2025/QH15 áp dụng từ 2026.
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+<!-- ══ Hoa hồng (commission_config) ══ -->
+<div class="row g-4 mt-1">
+  <div class="col-12">
+    <div class="card border-0 shadow-sm">
+      <div class="card-header fw-bold d-flex justify-content-between align-items-center">
+        <span><i class="fas fa-percent me-2" style="color:var(--gd);"></i>Cấu hình hoa hồng theo doanh thu</span>
+        <button class="btn btn-sm btn-outline-warning" data-bs-toggle="modal" data-bs-target="#commissionModal">
+          <i class="fas fa-plus me-1"></i>Thêm / Sửa mức
+        </button>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>Vị trí</th>
+              <th class="text-end">Từ doanh thu</th>
+              <th class="text-end">Đến doanh thu</th>
+              <th class="text-end">Tỷ lệ hoa hồng</th>
+              <th style="width:60px;"></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for c in commission_configs %}
+            <tr>
+              <td><code class="text-muted">{{ c.position_code }}</code></td>
+              <td class="text-end">{{ "{:,.0f}".format(c.from_revenue) }}đ</td>
+              <td class="text-end">{{ "{:,.0f}".format(c.to_revenue) if c.to_revenue else '<span class="text-muted">Không giới hạn</span>' | safe }}</td>
+              <td class="text-end fw-bold" style="color:var(--gd);">{{ c.rate }}%</td>
+              <td>
+                <form action="/erp/payroll/config/commission/delete" method="post" class="d-inline">
+                  <input type="hidden" name="position_code" value="{{ c.position_code }}">
+                  <input type="hidden" name="from_revenue" value="{{ c.from_revenue }}">
+                  <button type="submit" class="btn btn-sm btn-outline-danger px-1"
+                          onclick="return confirm('Xóa mức hoa hồng này?')" title="Xóa">
+                    <i class="fas fa-times" style="font-size:.75rem;"></i>
+                  </button>
+                </form>
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="5" class="text-center text-muted py-3 small">Chưa có cấu hình hoa hồng</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.getElementById('addBracket')?.addEventListener('click', function() {
+  const rows = document.querySelectorAll('#taxRows tr');
+  const lastOrder = rows.length > 0 ? parseInt(rows[rows.length-1].querySelector('input[name="bracket_order[]"]').value) + 1 : 1;
+  const tr = document.createElement('tr');
+  tr.innerHTML = `
+    <td><input type="number" name="bracket_order[]" class="form-control form-control-sm text-center" value="${lastOrder}" readonly></td>
+    <td><input type="number" name="from_amount[]" class="form-control form-control-sm" step="1000000"></td>
+    <td><input type="number" name="to_amount[]" class="form-control form-control-sm" step="1000000" placeholder="Không giới hạn"></td>
+    <td><div class="input-group input-group-sm"><input type="number" name="rate[]" class="form-control" step="1"><span class="input-group-text">%</span></div></td>
+    <td><button type="button" class="btn btn-sm btn-outline-danger px-1 del-row"><i class="fas fa-times"></i></button></td>`;
+  document.getElementById('taxRows').appendChild(tr);
+});
+
+document.addEventListener('click', function(e) {
+  if (e.target.closest('.del-row')) {
+    e.target.closest('tr').remove();
+  }
+});
+</script>
+
+<!-- Modal thêm/sửa hoa hồng -->
+<div class="modal fade" id="commissionModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered" style="max-width:440px;">
+    <div class="modal-content border-0 shadow">
+      <form action="/erp/payroll/config/commission/save" method="post">
+        <div class="modal-header text-white" style="background:linear-gradient(135deg,#1C120C,var(--gd));">
+          <h6 class="modal-title mb-0 fw-bold"><i class="fas fa-percent me-2"></i>Thêm / Sửa mức hoa hồng</h6>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body px-4 py-3">
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">Vị trí áp dụng <span class="text-danger">*</span></label>
+            <select name="position_code" class="form-select form-select-sm" required>
+              <option value="">-- Chọn vị trí --</option>
+              {% for p in positions %}
+              <option value="{{ p.code }}">{{ p.name }} ({{ p.code }})</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">Từ doanh thu (đ) <span class="text-danger">*</span></label>
+            <div class="input-group input-group-sm">
+              <input type="number" name="from_revenue" class="form-control" min="0" step="1000000" required placeholder="0">
+              <span class="input-group-text">đ</span>
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">Đến doanh thu (đ)</label>
+            <div class="input-group input-group-sm">
+              <input type="number" name="to_revenue" class="form-control" min="0" step="1000000" placeholder="Để trống = không giới hạn">
+              <span class="input-group-text">đ</span>
+            </div>
+          </div>
+          <div class="mb-2">
+            <label class="form-label fw-semibold small">Tỷ lệ hoa hồng (%) <span class="text-danger">*</span></label>
+            <div class="input-group input-group-sm">
+              <input type="number" name="rate" class="form-control" min="0" max="100" step="0.1" required placeholder="3.5">
+              <span class="input-group-text">%</span>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Đóng</button>
+          <button type="submit" class="btn btn-sm px-4 fw-semibold"
+                  style="background:var(--gd);border-color:var(--gd);color:#18120E;">
+            <i class="fas fa-save me-1"></i>Lưu mức hoa hồng
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

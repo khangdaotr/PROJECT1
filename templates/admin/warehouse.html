@@ -1,0 +1,103 @@
+{% extends "admin/base.html" %}
+{% block title %}Kho hàng{% endblock %}
+{% block page_title %}Nhập hàng & Nhà cung cấp{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <!-- Warehouses -->
+  <div class="col-md-4">
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white fw-bold">
+        <i class="fas fa-warehouse me-2"></i>Kho hàng
+      </div>
+      <div class="list-group list-group-flush">
+        {% for wh in warehouses %}
+        <div class="list-group-item px-3">
+          <div class="fw-semibold">{{ wh.name }}</div>
+          <small class="text-muted">{{ wh.address or '–' }}</small>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="card border-0 shadow-sm mt-4">
+      <div class="card-header bg-white fw-bold">
+        <i class="fas fa-truck me-2"></i>Nhà cung cấp
+      </div>
+      <div class="list-group list-group-flush">
+        {% for s in suppliers %}
+        <div class="list-group-item px-3">
+          <div class="fw-semibold">{{ s.name }}</div>
+          <small class="text-muted">{{ s.phone or '' }} | {{ s.contact_person or '' }}</small>
+        </div>
+        {% else %}
+        <div class="list-group-item text-center text-muted py-3">Chưa có nhà cung cấp</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Purchase orders -->
+  <div class="col-md-8">
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white d-flex justify-content-between fw-bold">
+        <span><i class="fas fa-file-invoice me-2"></i>Đơn đặt hàng nhập</span>
+        <button class="btn btn-sm btn-success" data-bs-toggle="modal" data-bs-target="#addPoModal">
+          <i class="fas fa-plus me-2"></i>Tạo đơn nhập
+        </button>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>Mã PO</th>
+              <th>Nhà cung cấp</th>
+              <th>Ngày đặt</th>
+              <th>Ngày dự kiến</th>
+              <th class="text-end">Tổng tiền</th>
+              <th>Trạng thái</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for po in purchase_orders %}
+            <tr>
+              <td><strong>{{ po.po_code }}</strong></td>
+              <td>{{ po.supplier.name if po.supplier else '–' }}</td>
+              <td><small>{{ po.order_date }}</small></td>
+              <td><small>{{ po.expected_date or '–' }}</small></td>
+              <td class="text-end">{{ "{:,.0f}".format(po.total_amount) }}đ</td>
+              <td>
+                {% if po.status == 'pending' %}<span class="badge bg-warning text-dark">Đang xử lý</span>
+                {% elif po.status == 'received' %}<span class="badge bg-success">Đã nhận hàng</span>
+                {% elif po.status == 'cancelled' %}<span class="badge bg-secondary">Đã hủy</span>
+                {% else %}<span class="badge bg-info text-dark">{{ po.status }}</span>{% endif %}
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="6" class="text-center text-muted py-4">Chưa có đơn nhập hàng</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Add PO modal placeholder -->
+<div class="modal fade" id="addPoModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Tạo đơn nhập hàng</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="alert alert-info">
+          <i class="fas fa-info-circle me-2"></i>
+          Tính năng tạo đơn nhập hàng đầy đủ sẽ được triển khai trong phiên bản tiếp theo.
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

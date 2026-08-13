@@ -1,0 +1,266 @@
+{% extends "erp/base.html" %}
+{% block title %}Xin nghỉ phép{% endblock %}
+{% block page_title %}Xin nghỉ phép{% endblock %}
+
+{% block content %}
+
+{% if msg == 'submitted' %}
+<div class="alert alert-success alert-dismissible fade show">
+  <i class="fas fa-check-circle me-2"></i>
+  Đơn xin nghỉ phép đã được gửi — <strong>nghỉ có hưởng lương</strong>. Đang chờ phê duyệt.
+  <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+</div>
+{% elif msg == 'submitted_unpaid' %}
+<div class="alert alert-warning alert-dismissible fade show">
+  <i class="fas fa-exclamation-triangle me-2"></i>
+  Đơn đã được gửi nhưng <strong>không tính vào phép năm</strong> vì đã vượt quá
+  <strong>{{ monthly_limit }} ngày/tháng</strong>. Đơn này sẽ được tính là <strong>nghỉ không hưởng lương</strong>.
+  <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+</div>
+{% elif msg == 'cancelled' %}
+<div class="alert alert-info alert-dismissible fade show">
+  <i class="fas fa-info-circle me-2"></i>Đã huỷ đơn nghỉ phép.
+  <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+</div>
+{% endif %}
+
+<!-- Quy định nghỉ phép -->
+<div class="alert alert-light border mb-3 py-2 px-3 d-flex align-items-center gap-3">
+  <i class="fas fa-info-circle text-primary fa-lg flex-shrink-0"></i>
+  <div style="font-size:.84rem;">
+    <strong>Quy định:</strong> Tối đa <strong>{{ monthly_limit }} ngày nghỉ có hưởng lương</strong> mỗi tháng.
+    Tháng này bạn đã dùng: <strong class="{% if paid_this_month >= monthly_limit %}text-danger{% else %}text-success{% endif %}">
+      {{ paid_this_month | int }} / {{ monthly_limit }} ngày
+    </strong>.
+    {% if remaining_month > 0 %}
+    Còn lại: <strong class="text-success">{{ remaining_month | int }} ngày có lương</strong>.
+    {% else %}
+    <span class="text-danger fw-semibold">Đã hết phép có lương tháng này — đơn mới sẽ là nghỉ không lương.</span>
+    {% endif %}
+  </div>
+</div>
+
+<div class="row g-4">
+
+  <!-- ══ CỘT TRÁI: Form gửi đơn ══ -->
+  <div class="col-lg-5">
+
+    <!-- Số ngày phép còn lại -->
+    <div class="card border-0 shadow-sm mb-3">
+      <div class="card-body py-3">
+        <div class="d-flex align-items-center gap-3">
+          <div class="rounded-circle d-flex align-items-center justify-content-center text-white flex-shrink-0"
+               style="width:52px;height:52px;font-size:1.5rem;background:var(--erp-accent);">
+            {{ emp.full_name[0]|upper if emp.full_name else '?' }}
+          </div>
+          <div>
+            <div class="fw-bold">{{ emp.full_name }}</div>
+            <div class="text-muted small">{{ emp.code }} · {{ emp.position.name if emp.position else '' }}</div>
+          </div>
+          <div class="ms-auto text-end">
+            {% if balance %}
+            <div class="fw-bold fs-4" style="color:var(--erp-accent);">{{ balance.remaining_days | int }}</div>
+            <div class="text-muted" style="font-size:.72rem;">ngày phép còn lại</div>
+            {% else %}
+            <div class="text-muted small">Chưa có số dư phép năm {{ today.year }}</div>
+            {% endif %}
+          </div>
+        </div>
+        {% if balance %}
+        <div class="mt-2">
+          <div class="d-flex justify-content-between small text-muted mb-1">
+            <span>Đã dùng: {{ balance.used_days | int }} / {{ balance.total_days | int }} ngày</span>
+            <span>Còn lại: <strong style="color:var(--erp-accent);">{{ balance.remaining_days | int }}</strong></span>
+          </div>
+          <div class="progress" style="height:6px;">
+            <div class="progress-bar" role="progressbar"
+                 style="width:{{ ((balance.used_days / balance.total_days) * 100) | int if balance.total_days > 0 else 0 }}%;background:var(--erp-accent);">
+            </div>
+          </div>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Form gửi đơn -->
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white fw-bold">
+        <i class="fas fa-paper-plane me-2 text-primary"></i>Gửi đơn xin nghỉ phép
+      </div>
+      <div class="card-body">
+        <form action="/erp/leave-request/submit" method="post" id="leaveForm">
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Loại nghỉ phép <span class="text-danger">*</span></label>
+            <select name="leave_type" class="form-select" required>
+              <option value="">-- Chọn loại --</option>
+              <option value="Nghỉ phép năm">Nghỉ phép năm</option>
+              <option value="Nghỉ ốm">Nghỉ ốm</option>
+              <option value="Nghỉ việc riêng">Nghỉ việc riêng (không lương)</option>
+              <option value="Nghỉ thai sản">Nghỉ thai sản</option>
+              <option value="Nghỉ đám cưới">Nghỉ đám cưới / Hiếu hỉ</option>
+              <option value="Nghỉ bù">Nghỉ bù</option>
+            </select>
+          </div>
+
+          <div class="row g-2 mb-3">
+            <div class="col-6">
+              <label class="form-label fw-semibold">Từ ngày <span class="text-danger">*</span></label>
+              <input type="date" name="start_date" id="startDate" class="form-control"
+                     min="{{ today }}" required
+                     onchange="calcDays()">
+            </div>
+            <div class="col-6">
+              <label class="form-label fw-semibold">Đến ngày <span class="text-danger">*</span></label>
+              <input type="date" name="end_date" id="endDate" class="form-control"
+                     min="{{ today }}" required
+                     onchange="calcDays()">
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Số ngày nghỉ</label>
+            <div class="input-group">
+              <input type="number" name="days" id="daysInput" class="form-control"
+                     min="0.5" max="30" step="0.5" required
+                     placeholder="Tự động tính hoặc nhập tay">
+              <span class="input-group-text">ngày</span>
+            </div>
+            <div class="form-text text-muted" id="daysHint"></div>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Lý do <span class="text-danger">*</span></label>
+            <textarea name="reason" class="form-control" rows="3"
+                      placeholder="Nêu rõ lý do xin nghỉ..." required></textarea>
+          </div>
+
+          <button type="submit" class="btn w-100 text-white fw-semibold"
+                  style="background:var(--erp-accent);">
+            <i class="fas fa-paper-plane me-2"></i>Gửi đơn
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ CỘT PHẢI: Lịch sử đơn ══ -->
+  <div class="col-lg-7">
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white fw-bold d-flex justify-content-between align-items-center">
+        <span><i class="fas fa-history me-2 text-muted"></i>Lịch sử đơn nghỉ phép</span>
+        <span class="badge bg-secondary">{{ my_requests | length }} đơn</span>
+      </div>
+
+      {% if my_requests %}
+      <div class="table-responsive">
+        <table class="table table-hover table-sm mb-0 align-middle">
+          <thead class="table-light">
+            <tr>
+              <th class="ps-3">Mã đơn</th>
+              <th>Loại nghỉ</th>
+              <th>Thời gian</th>
+              <th class="text-center">Số ngày</th>
+              <th class="text-center">Trạng thái</th>
+              <th class="text-center pe-3"></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for req in my_requests %}
+            <tr>
+              <td class="ps-3">
+                <code class="small text-muted">{{ req.request_code }}</code>
+              </td>
+              <td style="font-size:.83rem;">{{ req.leave_type }}</td>
+              <td style="font-size:.78rem;">
+                {{ req.start_date.strftime('%d/%m/%Y') }}
+                {% if req.start_date != req.end_date %}
+                → {{ req.end_date.strftime('%d/%m/%Y') }}
+                {% endif %}
+              </td>
+              <td class="text-center">
+                <span class="badge bg-light text-dark border">{{ req.days }} ngày</span>
+              </td>
+              <td class="text-center">
+                {% if req.status == 'pending' %}
+                <span class="badge bg-warning text-dark">Chờ duyệt</span>
+                {% elif req.status == 'approved' %}
+                <span class="badge bg-success">Đã duyệt</span>
+                {% else %}
+                <span class="badge bg-danger">Từ chối</span>
+                {% endif %}
+                {% if req.is_paid == False or req.is_paid == 0 %}
+                <br><span class="badge bg-secondary mt-1" style="font-size:.65rem;">Không lương</span>
+                {% endif %}
+              </td>
+              <td class="text-center pe-3">
+                {% if req.status == 'pending' %}
+                <form action="/erp/leave-request/cancel/{{ req.request_code }}" method="post"
+                      onsubmit="return confirm('Huỷ đơn nghỉ phép này?')">
+                  <button class="btn btn-sm btn-outline-danger" title="Huỷ đơn">
+                    <i class="fas fa-trash-alt"></i>
+                  </button>
+                </form>
+                {% endif %}
+              </td>
+            </tr>
+            {% if req.reason %}
+            <tr class="table-secondary">
+              <td colspan="6" class="ps-3 py-1" style="font-size:.75rem;color:#6b7280;">
+                <i class="fas fa-comment-alt me-1"></i>{{ req.reason }}
+                {% if req.status == 'approved' and req.approved_by %}
+                <span class="ms-2 text-success">— Duyệt bởi: {{ req.approved_by }}</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% endif %}
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="card-body text-center text-muted py-5">
+        <i class="fas fa-calendar-check fa-3x d-block mb-3 opacity-25"></i>
+        Chưa có đơn xin nghỉ phép nào.<br>
+        <small>Dùng form bên trái để gửi đơn đầu tiên.</small>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+</div>
+
+{% block extra_scripts %}
+<script>
+function calcDays() {
+  const s = document.getElementById('startDate').value;
+  const e = document.getElementById('endDate').value;
+  const hint = document.getElementById('daysHint');
+  const inp  = document.getElementById('daysInput');
+  if (!s || !e) return;
+  const start = new Date(s), end = new Date(e);
+  if (end < start) { hint.textContent = 'Ngày kết thúc phải sau ngày bắt đầu.'; hint.className='form-text text-danger'; return; }
+  // Đếm ngày làm việc (T2-T6)
+  let count = 0, cur = new Date(start);
+  while (cur <= end) {
+    const d = cur.getDay();
+    if (d !== 0 && d !== 6) count++;
+    cur.setDate(cur.getDate() + 1);
+  }
+  inp.value = count;
+  hint.textContent = `Tự động tính: ${count} ngày làm việc (không tính cuối tuần)`;
+  hint.className = 'form-text text-success';
+  // Đảm bảo end_date >= start_date
+  document.getElementById('endDate').min = s;
+}
+// Khi chọn ngày bắt đầu, cập nhật min của ngày kết thúc
+document.getElementById('startDate').addEventListener('change', function() {
+  document.getElementById('endDate').min = this.value;
+  if (document.getElementById('endDate').value < this.value)
+    document.getElementById('endDate').value = this.value;
+  calcDays();
+});
+</script>
+{% endblock %}
+
+{% endblock %}

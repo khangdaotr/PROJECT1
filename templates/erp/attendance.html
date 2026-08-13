@@ -1,0 +1,286 @@
+{% extends "erp/base.html" %}
+{% block title %}Chấm công{% endblock %}
+{% block page_title %}Chấm công & Nghỉ phép{% endblock %}
+
+{% block extra_head %}
+<style>
+/* Bảng chấm công */
+.att-table { border-collapse: separate; border-spacing: 0; font-size: .78rem; }
+.att-table th, .att-table td { padding: 4px 3px; border: 1px solid #e5e7eb; white-space: nowrap; }
+.att-table thead th { background: #1a1a2e; color: #fff; text-align: center; position: sticky; top: 0; z-index: 2; }
+.att-table thead th.day-col { min-width: 34px; font-size: .65rem; }
+.att-table thead th.name-col { min-width: 160px; text-align: left; padding-left: 10px; left: 0; z-index: 3; }
+.att-table tbody td.name-col {
+  position: sticky; left: 0; background: #fff; z-index: 1;
+  border-right: 2px solid #d1d5db;
+}
+.att-table tbody tr:hover td { background: #f0f9ff; }
+.att-table tbody tr:hover td.name-col { background: #e0f2fe; }
+
+/* Ô ngày */
+.day-weekend { background: #f3f4f6 !important; }
+.day-present { background: #d1fae5; }
+.day-absent  { background: #fee2e2; }
+.day-leave   { background: #dbeafe; }
+.day-empty   { background: #fafafa; }
+
+/* Badge trạng thái */
+.stat-badge { display: inline-block; width: 20px; height: 20px; border-radius: 50%;
+  font-size: .55rem; line-height: 20px; text-align: center; font-weight: 700; }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- ── Bộ lọc ── -->
+<div class="card border-0 shadow-sm mb-3">
+  <div class="card-body py-2">
+    <form method="get" class="row g-2 align-items-end">
+      <div class="col-auto">
+        <label class="form-label form-label-sm mb-1">Tháng</label>
+        <select name="month" class="form-select form-select-sm" style="width:110px;">
+          {% for m in range(1, 13) %}
+          <option value="{{ m }}" {% if m == month %}selected{% endif %}>Tháng {{ m }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-auto">
+        <label class="form-label form-label-sm mb-1">Năm</label>
+        <input type="number" name="year" value="{{ year }}" class="form-control form-control-sm" style="width:90px;">
+      </div>
+      <div class="col-auto">
+        <label class="form-label form-label-sm mb-1">Phòng ban</label>
+        <select name="dept_code" class="form-select form-select-sm" style="width:200px;">
+          <option value="">Tất cả phòng ban</option>
+          {% for d in departments %}
+          <option value="{{ d.code }}" {% if d.code == dept_code %}selected{% endif %}>{{ d.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-auto">
+        <button class="btn btn-primary btn-sm px-4">
+          <i class="fas fa-filter me-1"></i>Xem
+        </button>
+      </div>
+      <div class="col-auto ms-auto">
+        <!-- Chú thích -->
+        <div class="d-flex align-items-center gap-3" style="font-size:.72rem;">
+          <span><span class="stat-badge day-present text-success">✓</span> Đi làm</span>
+          <span><span class="stat-badge day-absent text-danger">✗</span> Vắng</span>
+          <span><span class="stat-badge day-leave text-primary">P</span> Nghỉ phép</span>
+          <span><span class="stat-badge day-weekend text-muted">—</span> Cuối tuần</span>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ── Bảng chấm công chi tiết ── -->
+<div class="card border-0 shadow-sm mb-4">
+  <div class="card-header bg-white d-flex justify-content-between align-items-center">
+    <span class="fw-bold">
+      <i class="fas fa-calendar-check me-2 text-primary"></i>
+      Bảng chấm công tháng {{ month }}/{{ year }}
+      {% if dept_code %}— {{ departments | selectattr('code', 'equalto', dept_code) | map(attribute='name') | first }}{% endif %}
+    </span>
+    <span class="text-muted small">{{ employees | length }} nhân viên</span>
+  </div>
+  <div style="overflow-x:auto; max-height:calc(100vh - 280px); overflow-y:auto;">
+    {% if employees %}
+    <table class="att-table w-100">
+      <thead>
+        <tr>
+          <th class="name-col day-col">Nhân viên</th>
+          {% for d in all_days %}
+          {% set wd = d.weekday() %}
+          <th class="day-col {% if wd >= 5 %}day-weekend{% endif %}"
+              title="{{ d.strftime('%d/%m/%Y') }} {{ ['Thứ 2','Thứ 3','Thứ 4','Thứ 5','Thứ 6','Thứ 7','CN'][wd] }}">
+            <div>{{ d.day }}</div>
+            <div style="opacity:.7;">{{ ['T2','T3','T4','T5','T6','T7','CN'][wd] }}</div>
+          </th>
+          {% endfor %}
+          <th class="day-col text-center" style="background:#0f172a;">Công</th>
+          <th class="day-col text-center" style="background:#0f172a;">Vắng</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for emp in employees %}
+        {% set emp_recs = record_map.get(emp.code, {}) %}
+        {% set present_days = emp_recs.values() | selectattr('status', 'equalto', 'present') | list | length %}
+        {% set absent_days  = emp_recs.values() | selectattr('status', 'equalto', 'absent')  | list | length %}
+        {% set total_work   = present_days %}
+        <tr>
+          <!-- Tên nhân viên -->
+          <td class="name-col" style="padding:4px 8px;">
+            <div class="fw-semibold" style="font-size:.8rem;">{{ emp.full_name }}</div>
+            <div class="text-muted" style="font-size:.68rem;">
+              {{ emp.code }}
+              {% if emp.department %} · {{ emp.department.name }}{% endif %}
+            </div>
+          </td>
+
+          <!-- Từng ngày -->
+          {% for d in all_days %}
+          {% set wd  = d.weekday() %}
+          {% set rec = emp_recs.get(d) %}
+          {% if wd >= 5 %}
+            {# Cuối tuần #}
+            <td class="text-center day-weekend">
+              <span class="text-muted" style="font-size:.58rem;">—</span>
+            </td>
+          {% elif rec %}
+            {% if rec.status in ('present', 'late') %}
+            <td class="text-center day-present"
+                title="{{ rec.check_in or '' }}{% if rec.check_out %} – {{ rec.check_out }}{% endif %}">
+              <i class="fas fa-check" style="color:#059669;font-size:.6rem;"></i>
+              {% if rec.check_in %}
+              <div style="font-size:.55rem;color:#047857;">{{ rec.check_in }}</div>
+              {% endif %}
+            </td>
+            {% elif rec.status == 'absent' %}
+            <td class="text-center day-absent" title="Vắng mặt">
+              <i class="fas fa-times" style="color:#dc2626;font-size:.6rem;"></i>
+            </td>
+            {% else %}
+            <td class="text-center day-leave"
+                title="Nghỉ phép / {{ rec.status }}">
+              <span style="font-size:.6rem;color:#2563eb;font-weight:700;">P</span>
+            </td>
+            {% endif %}
+          {% else %}
+            {# Ngày làm việc chưa có bản ghi #}
+            <td class="text-center day-empty"></td>
+          {% endif %}
+          {% endfor %}
+
+          <!-- Tổng kết -->
+          <td class="text-center fw-bold"
+              style="background:#f0fdf4;color:#15803d;">
+            {{ total_work }}
+          </td>
+          <td class="text-center fw-bold"
+              style="background:#fef2f2;color:#dc2626;">
+            {{ absent_days if absent_days > 0 else '—' }}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    {% else %}
+    <div class="text-center text-muted py-5">
+      <i class="fas fa-calendar-times fa-3x mb-3 d-block opacity-25"></i>
+      Chưa có dữ liệu chấm công tháng {{ month }}/{{ year }}
+      {% if dept_code %}cho phòng ban này{% endif %}
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- ── Đơn nghỉ phép & Tăng ca ── -->
+<div class="row g-4">
+
+  <!-- Đơn nghỉ phép chờ duyệt -->
+  <div class="col-md-6">
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white fw-bold d-flex justify-content-between">
+        <span><i class="fas fa-umbrella-beach me-2 text-warning"></i>Đơn xin nghỉ phép chờ duyệt</span>
+        {% if leave_requests %}
+        <span class="badge bg-warning text-dark">{{ leave_requests | length }}</span>
+        {% endif %}
+      </div>
+      <div class="card-body p-0">
+        {% if leave_requests %}
+        <div class="list-group list-group-flush">
+          {% for req in leave_requests %}
+          <div class="list-group-item px-3 py-2">
+            <div class="d-flex justify-content-between align-items-start gap-2">
+              <div style="min-width:0;">
+                <div class="fw-semibold" style="font-size:.85rem;">
+                  {{ req.employee.full_name if req.employee else 'N/A' }}
+                </div>
+                <div class="text-muted" style="font-size:.75rem;">
+                  {{ req.leave_type }} · {{ req.days }} ngày
+                  · {{ req.start_date.strftime('%d/%m') }} – {{ req.end_date.strftime('%d/%m/%Y') }}
+                </div>
+                {% if req.reason %}
+                <div class="text-muted text-truncate" style="font-size:.72rem;max-width:240px;">{{ req.reason }}</div>
+                {% endif %}
+              </div>
+              <form action="/erp/attendance/approve-leave/{{ req.request_code }}" method="post"
+                    class="d-flex gap-1 flex-shrink-0">
+                <button name="action" value="approve" class="btn btn-success btn-sm px-2" title="Duyệt">
+                  <i class="fas fa-check"></i>
+                </button>
+                <button name="action" value="reject" class="btn btn-danger btn-sm px-2" title="Từ chối">
+                  <i class="fas fa-times"></i>
+                </button>
+              </form>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <div class="text-center text-muted py-4" style="font-size:.85rem;">
+          <i class="fas fa-check-circle text-success me-1"></i>Không có đơn nghỉ phép chờ duyệt
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Đơn tăng ca chờ duyệt -->
+  <div class="col-md-6">
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white fw-bold d-flex justify-content-between">
+        <span><i class="fas fa-clock me-2 text-info"></i>Đơn tăng ca chờ duyệt</span>
+        {% if overtime_requests %}
+        <span class="badge bg-info">{{ overtime_requests | length }}</span>
+        {% endif %}
+      </div>
+      <div class="card-body p-0">
+        {% if overtime_requests %}
+        <div class="list-group list-group-flush">
+          {% for req in overtime_requests %}
+          <div class="list-group-item px-3 py-2">
+            <div class="d-flex justify-content-between align-items-start gap-2">
+              <div>
+                <div class="fw-semibold" style="font-size:.85rem;">
+                  {{ req.employee.full_name if req.employee else 'N/A' }}
+                </div>
+                <div class="text-muted" style="font-size:.75rem;">
+                  {{ req.overtime_date.strftime('%d/%m/%Y') }}
+                  · {{ req.start_time }} – {{ req.end_time }}
+                  · <strong>{{ req.hours }}h</strong>
+                </div>
+                {% if req.reason %}
+                <div class="text-muted text-truncate" style="font-size:.72rem;max-width:240px;">{{ req.reason }}</div>
+                {% endif %}
+              </div>
+              <div class="d-flex gap-1 flex-shrink-0">
+                <form action="/erp/attendance/approve-overtime/{{ req.request_code }}" method="post">
+                  <button name="action" value="approve" class="btn btn-success btn-sm px-2" title="Duyệt">
+                    <i class="fas fa-check"></i>
+                  </button>
+                </form>
+                <form action="/erp/attendance/approve-overtime/{{ req.request_code }}" method="post">
+                  <button name="action" value="reject" class="btn btn-danger btn-sm px-2" title="Từ chối">
+                    <i class="fas fa-times"></i>
+                  </button>
+                </form>
+              </div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <div class="text-center text-muted py-4" style="font-size:.85rem;">
+          <i class="fas fa-check-circle text-success me-1"></i>Không có đơn tăng ca chờ duyệt
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}

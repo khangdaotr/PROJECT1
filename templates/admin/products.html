@@ -1,0 +1,267 @@
+{% extends "admin/base.html" %}
+{% block title %}Sản phẩm{% endblock %}
+{% block page_title %}Quản lý sản phẩm{% endblock %}
+
+{% block content %}
+
+{# Quyền sửa/thêm sản phẩm: Phòng Kinh doanh (KD, TPKD) và admin #}
+{% set can_edit = can(user.role, '*') or can(user.role, 'products_edit') %}
+
+<div class="d-flex justify-content-between mb-4">
+  <form method="get" class="d-flex gap-2">
+    <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Tìm sản phẩm...">
+    <button class="btn btn-danger"><i class="fas fa-search"></i></button>
+  </form>
+  {% if can_edit %}
+  <button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#addModal">
+    <i class="fas fa-plus me-2"></i>Thêm sản phẩm
+  </button>
+  {% endif %}
+</div>
+
+<div class="card border-0 shadow-sm">
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>Ảnh</th>
+          <th>Mã / Tên</th>
+          <th>Kích thước</th>
+          <th>Bề mặt</th>
+          <th class="text-end">Giá bán</th>
+          <th class="text-center">Giảm giá</th>
+          <th class="text-center">Trạng thái</th>
+          {% if can_edit %}<th></th>{% endif %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in products %}
+        <tr>
+          <td>
+            <img src="{{ p.image_url or 'https://placehold.co/60x45?text=?' }}"
+                 style="width:60px;height:45px;object-fit:cover;border-radius:4px;" alt="">
+          </td>
+          <td>
+            <strong>{{ p.code }}</strong><br>
+            <span>{{ p.name }}</span>
+          </td>
+          <td>{{ p.size or '–' }}</td>
+          <td>{{ p.surface or '–' }}</td>
+          {% set edp = p.effective_discount_pct %}
+          <td class="text-end">
+            {% if edp > 0 %}
+            <div class="fw-bold text-danger">{{ "{:,.0f}".format(p.sale_price) }}đ</div>
+            <small class="text-decoration-line-through text-muted">{{ "{:,.0f}".format(p.price) }}đ</small>
+            {% else %}
+            <span class="fw-bold text-danger">{{ "{:,.0f}".format(p.price) }}đ</span>
+            {% endif %}
+          </td>
+          <td class="text-center">
+            {% if p.discount_pct and p.discount_pct > 0 %}
+              {% if edp > 0 %}
+              {# Đang giảm giá, còn hạn #}
+              <span class="badge bg-danger">-{{ p.discount_pct | int }}%</span>
+              {% if p.discount_to %}
+              <div class="text-muted" style="font-size:.68rem;">đến {{ p.discount_to.strftime('%d/%m/%Y') }}</div>
+              {% endif %}
+              {% else %}
+              {# Đã hết hạn → hiện như không có giảm giá #}
+              <span class="text-muted" style="font-size:.8rem;">—</span>
+              {% endif %}
+            {% else %}
+            <span class="text-muted" style="font-size:.8rem;">—</span>
+            {% endif %}
+          </td>
+          <td class="text-center">
+            <span class="badge {% if p.is_active %}bg-success{% else %}bg-secondary{% endif %}">
+              {{ 'Đang bán' if p.is_active else 'Ẩn' }}
+            </span>
+          </td>
+          {% if can_edit %}
+          <td>
+            <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal"
+                    data-bs-target="#editModal{{ p.code }}" title="Chỉnh sửa thông tin">
+              <i class="fas fa-edit"></i>
+            </button>
+          </td>
+          {% endif %}
+        </tr>
+        {% else %}
+        <tr><td colspan="8" class="text-center text-muted py-4">Không có sản phẩm</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% if pages > 1 %}
+<nav class="mt-4">
+  <ul class="pagination justify-content-center">
+    {% for i in range(1, pages+1) %}
+    <li class="page-item {% if i == page %}active{% endif %}">
+      <a class="page-link" href="?page={{ i }}&q={{ q }}">{{ i }}</a>
+    </li>
+    {% endfor %}
+  </ul>
+</nav>
+{% endif %}
+
+<!-- ══ MODAL CHỈNH SỬA (chỉ render nếu có quyền) ══ -->
+{% if can_edit %}
+{% for p in products %}
+<div class="modal fade" id="editModal{{ p.code }}" tabindex="-1">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <form action="/admin/products/{{ p.code }}/edit" method="post">
+        <div class="modal-header">
+          <h5 class="modal-title fw-bold">
+            <i class="fas fa-edit me-2" style="color:var(--cr);"></i>Chỉnh sửa: {{ p.code }}
+          </h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="alert py-2 px-3 mb-3" style="background:#FFFBEB;border:1px solid #FDE68A;border-radius:8px;font-size:.8rem;color:#B07010;">
+            <i class="fas fa-info-circle me-1"></i>
+            Điều chỉnh <strong>giảm giá</strong> phải thực hiện qua mục
+            <a href="/admin/discounts" class="fw-bold" style="color:#C0352A;">Đề xuất giảm giá</a>,
+            không sửa trực tiếp tại đây.
+          </div>
+          <div class="row g-3">
+            <div class="col-md-8">
+              <label class="form-label fw-semibold">Tên sản phẩm <span class="text-danger">*</span></label>
+              <input type="text" name="name" class="form-control" value="{{ p.name }}" required>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-semibold">Kích thước</label>
+              <input type="text" name="size" class="form-control" value="{{ p.size or '' }}" placeholder="60x60">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Giá bán (đ/m²) <span class="text-danger">*</span></label>
+              <div class="input-group">
+                <input type="number" name="price" class="form-control" value="{{ p.price }}" required min="0">
+                <span class="input-group-text">đ</span>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Giá vốn (đ/m²)</label>
+              <div class="input-group">
+                <input type="number" name="cost_price" class="form-control" value="{{ p.cost_price or 0 }}" min="0">
+                <span class="input-group-text">đ</span>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Bề mặt</label>
+              <input type="text" name="surface" class="form-control" value="{{ p.surface or '' }}" placeholder="Bóng kiếng, Matte...">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Chất liệu</label>
+              <input type="text" name="material" class="form-control" value="{{ p.material or '' }}" placeholder="Porcelain, Ceramic...">
+            </div>
+            <div class="col-12">
+              <label class="form-label fw-semibold">URL ảnh</label>
+              <input type="text" name="image_url" class="form-control" value="{{ p.image_url or '' }}">
+            </div>
+            <div class="col-12">
+              <label class="form-label fw-semibold">Mô tả</label>
+              <textarea name="description" class="form-control" rows="3">{{ p.description or '' }}</textarea>
+            </div>
+            <div class="col-12">
+              <div class="form-check">
+                <input class="form-check-input" type="checkbox" name="is_active" value="true"
+                       {% if p.is_active %}checked{% endif %} id="active{{ p.code }}">
+                <label class="form-check-label fw-semibold" for="active{{ p.code }}">Đang bán (hiển thị trên cửa hàng)</label>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Đóng</button>
+          <button type="submit" class="btn btn-danger fw-semibold px-4">
+            <i class="fas fa-save me-1"></i>Lưu thay đổi
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endfor %}
+
+<!-- ══ MODAL THÊM SẢN PHẨM ══ -->
+<div class="modal fade" id="addModal" tabindex="-1">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <form action="/admin/products/add" method="post">
+        <div class="modal-header">
+          <h5 class="modal-title fw-bold"><i class="fas fa-plus me-2" style="color:var(--cr);"></i>Thêm sản phẩm mới</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="row g-3">
+            <div class="col-md-4">
+              <label class="form-label fw-semibold">Mã sản phẩm <span class="text-danger">*</span></label>
+              <input type="text" name="code" class="form-control" required placeholder="TC-xxxx">
+            </div>
+            <div class="col-md-8">
+              <label class="form-label fw-semibold">Tên sản phẩm <span class="text-danger">*</span></label>
+              <input type="text" name="name" class="form-control" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Danh mục</label>
+              <select name="category_code" class="form-select">
+                <option value="">-- Chọn danh mục --</option>
+                {% for cat in categories %}
+                <option value="{{ cat.code }}">{{ cat.name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-3">
+              <label class="form-label fw-semibold">Đơn vị</label>
+              <select name="unit" class="form-select">
+                <option value="m2">m²</option>
+                <option value="viên">Viên</option>
+                <option value="hộp">Hộp</option>
+              </select>
+            </div>
+            <div class="col-md-3">
+              <label class="form-label fw-semibold">Kích thước</label>
+              <input type="text" name="size" class="form-control" placeholder="60x60">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Giá bán (đ) <span class="text-danger">*</span></label>
+              <input type="number" name="price" class="form-control" required min="0">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Giá vốn (đ)</label>
+              <input type="number" name="cost_price" class="form-control" min="0" value="0">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Bề mặt</label>
+              <input type="text" name="surface" class="form-control" placeholder="Bóng kiếng, Matte...">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Chất liệu</label>
+              <input type="text" name="material" class="form-control" placeholder="Porcelain, Ceramic...">
+            </div>
+            <div class="col-12">
+              <label class="form-label fw-semibold">URL ảnh</label>
+              <input type="text" name="image_url" class="form-control">
+            </div>
+            <div class="col-12">
+              <label class="form-label fw-semibold">Mô tả</label>
+              <textarea name="description" class="form-control" rows="3"></textarea>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Đóng</button>
+          <button type="submit" class="btn btn-success fw-semibold px-4">
+            <i class="fas fa-plus me-1"></i>Thêm sản phẩm
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+{% endblock %}
